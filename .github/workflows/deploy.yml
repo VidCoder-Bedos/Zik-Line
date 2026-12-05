@@ -1,6 +1,7 @@
 name: Déploiement NOVA STUDIO ULTIMATE
 
-# Déploiement continu : chaque push met à jour le site public.
+# Déploiement continu : chaque push reconstruit et publie le site public.
+# Prérequis (une seule fois) : Settings → Pages → Source = « GitHub Actions ».
 on:
   push:
     branches:
@@ -18,8 +19,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # ------------------------------------------------------------------ 1. état
+  preflight:
+    name: Vérifier la disponibilité de GitHub Pages
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - id: pages
+        uses: actions/github-script@v7
+        with:
+          script: |
+            try {
+              const { data } = await github.rest.repos.getPages({
+                owner: context.repo.owner, repo: context.repo.repo,
+              });
+              core.setOutput('enabled', 'true');
+              core.info(`GitHub Pages actif : ${data.html_url} (source : ${data.build_type})`);
+            } catch (e) {
+              core.setOutput('enabled', 'false');
+              core.warning("GitHub Pages n'est pas encore activé pour ce dépôt.");
+              await core.summary
+                .addHeading('Déploiement en attente : GitHub Pages non activé', 2)
+                .addRaw(
+                  'Le site est prêt et validé (voir ci-dessous), mais la publication demande ' +
+                  'une autorisation que seul le propriétaire du dépôt peut donner.\n\n' +
+                  '**Une seule action, une fois :** *Settings → Pages → Build and deployment → ' +
+                  'Source = GitHub Actions*, puis relancer ce workflow (ou pousser un commit).\n\n' +
+                  `L'URL du site sera alors : https://${context.repo.owner.toLowerCase()}.github.io/${context.repo.repo}/\n`
+                )
+                .write();
+            }
+
+  # ------------------------------------------------------- 2. artefact statique
   build:
-    name: Préparer l'artefact statique
+    name: Construire et valider l'artefact
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +65,6 @@ jobs:
           mkdir -p _site
           cp index.html _site/
           cp -r css js _site/
-          # Métadonnées de déploiement affichées dans le pied de page
           cat > _site/version.json <<EOF
           {"commit":"${GITHUB_SHA::7}","ref":"${GITHUB_REF_NAME}","date":"$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
           EOF
@@ -49,17 +83,17 @@ jobs:
           echo "Artefact valide : $(du -sh _site | cut -f1)"
 
       - uses: actions/configure-pages@v5
-        with:
-          # Active GitHub Pages (source : GitHub Actions) si ce n'est pas déjà fait
-          enablement: true
+        continue-on-error: true
 
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
+  # ------------------------------------------------------------- 3. publication
   deploy:
     name: Publier sur GitHub Pages
-    needs: build
+    needs: [preflight, build]
+    if: needs.preflight.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
