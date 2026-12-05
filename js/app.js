@@ -11,6 +11,7 @@ import {
   analyzeProject, parseInstruction, arrangementPlan, suggestMastering, generateLyrics,
 } from './ai.js';
 
+window.__novaBoot = 'module chargé';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt !== undefined) n.textContent = txt; return n; };
@@ -1348,6 +1349,7 @@ setInterval(() => {
 
 // ---------------------------------------------------------------- initialisation
 function init() {
+  window.__novaBoot = 'initialisation…';
   makeDemo();
   buildKeyboard();
   renderSelects();
@@ -1786,6 +1788,7 @@ function init() {
       applyMastering, togglePlay,
     },
   };
+  window.__novaBoot = 'prêt';
 }
 
 // l'étape de mise en page doit être terminée pour mesurer les canvas

@@ -18,8 +18,13 @@ npm start            # http://localhost:8000  (aucune compilation, aucun build)
 Ou, sans Node :
 
 ```bash
-python3 -m http.server 8000
+python3 serve.py                 # recommandé : en-têtes no-cache + types MIME explicites
+python3 -m http.server 8000      # équivalent minimal
 ```
+
+> **Important** : l'application utilise des modules ES. Elle doit être servie en
+> `http://` ou `https://` — ouvrir `index.html` directement en `file://` échoue
+> (les navigateurs bloquent les imports de modules locaux).
 
 Le projet est du JavaScript natif (modules ES) + Web Audio API. Aucun framework,
 aucun bundler, aucun compte, aucune connexion réseau : tout fonctionne hors ligne.
@@ -84,6 +89,17 @@ docs/ARCHITECTURE.md   architecture, flux du signal, décisions techniques
 docs/ROADMAP.md        feuille de route par phases, avec l'état réel
 docs/USER_GUIDE.md     guide d'utilisation par espace de travail
 ```
+
+## Si la page ne s'affiche pas
+
+1. Vérifier que l'URL est bien `http://localhost:8000` (ou l'URL de prévisualisation),
+   **pas** `file:///…/index.html`.
+2. Un bandeau rouge en bas de page affiche désormais toute erreur JavaScript et
+   l'état du démarrage (`window.__novaBoot`) — plus d'écran vide silencieux.
+3. Redémarrer le serveur : `npm start` (en-têtes `no-store`, donc jamais de vieux
+   module en cache). En cas de doute : `Ctrl+Maj+R` dans le navigateur.
+4. Le son nécessite un clic (politique navigateur) : cliquer une fois sur la page,
+   puis `▶`. Le micro nécessite une autorisation et un contexte sécurisé.
 
 ## Raccourcis
 
