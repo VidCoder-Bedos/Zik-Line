@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOVA STUDIO ULTIMATE — Create Without Limits</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand"><span class="logo">◆</span> NOVA <b>STUDIO</b> <span class="ult">ULTIMATE</span>
+    <span class="tagline">Create Without Limits</span></div>
+  <div class="transport">
+    <button id="btnPlay" title="Lecture (Espace)">▶</button>
+    <button id="btnStop" title="Stop">■</button>
+    <button id="btnRec" title="Enregistrer">●</button>
+    <button id="btnMetro" title="Métronome">♩</button>
+    <label>BPM <input id="bpm" type="number" value="120" min="40" max="240"></label>
+    <label>Mesure <span id="posDisplay">1.1.1</span></label>
+    <label>Latence <span id="latDisplay">—</span></label>
+  </div>
+  <div class="top-actions">
+    <button id="btnSave">💾 Sauvegarder</button>
+    <button id="btnLoad">📂 Ouvrir</button>
+    <button id="btnExport">⬇ Export WAV</button>
+    <button id="btnExportMidi">⬇ MIDI</button>
+    <input type="file" id="fileInput" accept=".json,.mid,.midi" hidden>
+  </div>
+</header>
+
+<nav id="workspaces">
+  <button data-ws="production" class="active">Production</button>
+  <button data-ws="composition">Composition</button>
+  <button data-ws="mixage">Mixage</button>
+  <button data-ws="mastering">Mastering</button>
+  <button data-ws="ai">NOVA AI</button>
+  <button data-ws="aide">Aide / État</button>
+</nav>
+
+<main>
+  <!-- ===== PRODUCTION ===== -->
+  <section id="ws-production" class="ws active">
+    <div class="toolbar">
+      <button id="btnAddTrack">+ Piste</button>
+      <button id="btnAddAudioTrack">+ Piste Audio</button>
+      <label>Zoom <input id="zoom" type="range" min="20" max="120" value="48"></label>
+      <label><input type="checkbox" id="snap"> Snap grille</label>
+      <span id="trackInfo"></span>
+    </div>
+    <div id="timelineWrap">
+      <div id="trackHeaders"></div>
+      <div id="timeline">
+        <div id="ruler"></div>
+        <div id="lanes"></div>
+        <div id="playhead"></div>
+      </div>
+    </div>
+    <div id="inspector">
+      <h3>Inspecteur — <span id="inspName">—</span></h3>
+      <div class="row"><label>Instrument</label>
+        <select id="inspInst"></select></div>
+      <div class="row"><label>Volume</label><input id="inspVol" type="range" min="0" max="100" value="80"></div>
+      <div class="row"><label>Pan</label><input id="inspPan" type="range" min="-50" max="50" value="0"></div>
+      <div class="row"><label>EQ bas</label><input id="inspEqLow" type="range" min="-12" max="12" value="0"></div>
+      <div class="row"><label>EQ milieu</label><input id="inspEqMid" type="range" min="-12" max="12" value="0"></div>
+      <div class="row"><label>EQ haut</label><input id="inspEqHigh" type="range" min="-12" max="12" value="0"></div>
+      <div class="row"><label>Réverb</label><input id="inspRev" type="range" min="0" max="100" value="0"></div>
+      <div class="row"><label>Delay</label><input id="inspDel" type="range" min="0" max="100" value="0"></div>
+      <div class="row"><label>Compression</label><input id="inspComp" type="range" min="0" max="100" value="0"></div>
+      <div class="row"><button id="btnArm">● Armement</button><button id="btnMute">Mute</button><button id="btnSolo">Solo</button></div>
+      <div class="row"><button id="btnRecAudio">🎙 Enregistrer audio (micro)</button></div>
+      <div class="row"><button id="btnDelClip">Supprimer clip</button><button id="btnDelTrack">Supprimer piste</button></div>
+      <p class="hint">Cliquez sur un clip pour le sélectionner. Double-cliquez pour l'éditer dans le Piano Roll. Glissez les clips pour les déplacer.</p>
+    </div>
+  </section>
+
+  <!-- ===== COMPOSITION ===== -->
+  <section id="ws-composition" class="ws">
+    <div class="toolbar">
+      <span id="prTitle">Piano Roll</span>
+      <label>Gamme <select id="scaleSel">
+        <option value="major">Majeure</option><option value="minor">Mineure</option>
+        <option value="penta">Pentatonique</option><option value="dorian">Dorien</option>
+        <option value="mixolydian">Mixolydien</option><option value="afro">Afro (mineure harm.)</option>
+      </select></label>
+      <label>Tonalité <select id="rootSel"></select></label>
+      <button id="btnQuantize">Quantifier</button>
+      <button id="btnHumanize">Humaniser</button>
+      <button id="btnTransposeUp">+1 demi-ton</button>
+      <button id="btnTransposeDown">−1 demi-ton</button>
+      <button id="btnClearNotes">Effacer notes</button>
+    </div>
+    <div id="pianoRollWrap">
+      <div id="pianoKeys"></div>
+      <canvas id="pianoRoll"></canvas>
+    </div>
+    <div class="toolbar"><span>Step Sequencer (batterie)</span>
+      <label>Pattern <select id="drumPattern">
+        <option value="afrobeat">Afrobeat</option><option value="gospel">Gospel</option>
+        <option value="hiphop">Hip-Hop</option><option value="edm">EDM</option>
+        <option value="reggae">Reggae</option><option value="rnb">R&B</option>
+      </select></label>
+      <button id="btnApplyDrums">Appliquer au clip sélectionné</button>
+    </div>
+    <div id="stepSeq"></div>
+    <div class="toolbar"><span>Clavier virtuel (cliquez / touches A–K)</span></div>
+    <div id="vkeyboard"></div>
+  </section>
+
+  <!-- ===== MIXAGE ===== -->
+  <section id="ws-mixage" class="ws">
+    <div id="mixer"></div>
+    <div class="toolbar"><span>Master</span>
+      <label>Volume master <input id="masterVol" type="range" min="0" max="100" value="80"></label>
+      <span id="masterMeters">—</span></div>
+  </section>
+
+  <!-- ===== MASTERING ===== -->
+  <section id="ws-mastering" class="ws">
+    <div class="toolbar">
+      <button id="btnAnalyze">Analyser le mix</button>
+      <button id="btnMasterChain">Appliquer chaîne mastering (non destructive)</button>
+      <span id="masterReport"></span>
+    </div>
+    <canvas id="spectrum" width="900" height="220"></canvas>
+    <div id="masterChainUI">
+      <label>Limiteur plafond <input id="mCeil" type="range" min="-6" max="0" step="0.1" value="-1"></label>
+      <label>Largeur stéréo <input id="mWidth" type="range" min="0" max="200" value="100"></label>
+      <label>Saturation <input id="mSat" type="range" min="0" max="100" value="0"></label>
+    </div>
+  </section>
+
+  <!-- ===== NOVA AI ===== -->
+  <section id="ws-ai" class="ws">
+    <h2>NOVA AI — Assistant musical</h2>
+    <p class="hint">Décrivez votre intention. NOVA AI propose une modification que vous pouvez prévisualiser, accepter ou annuler. Rien n'est appliqué sans votre accord.</p>
+    <div class="row"><input id="aiInput" type="text" size="70" placeholder="Ex : crée une progression gospel en Do majeur, batterie afrobeat, basse funk…">
+      <button id="btnAiGo">Générer</button></div>
+    <div id="aiSuggestions"></div>
+    <div class="row"><button id="btnAiAccept" disabled>✓ Accepter</button>
+      <button id="btnAiCancel" disabled>✗ Annuler</button>
+      <button id="btnAiPreview" disabled>▶ Prévisualiser</button></div>
+    <div id="aiLog"></div>
+  </section>
+
+  <!-- ===== AIDE ===== -->
+  <section id="ws-aide" class="ws">
+    <h2>État du projet — honnêteté fonctionnelle</h2>
+    <div id="featureStatus"></div>
+    <h3>Raccourcis</h3>
+    <p>Espace : lecture/stop · R : enregistrement · Ctrl+S : sauvegarde · A–K : jouer le clavier · Double-clic clip : piano roll.</p>
+  </section>
+</main>
+
+<footer>NOVA STUDIO ULTIMATE v0.1 — Moteur Web Audio natif (faible latence) · <span id="engineInfo"></span></footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
