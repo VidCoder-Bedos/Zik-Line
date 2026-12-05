@@ -1,0 +1,18 @@
+{
+  "name": "nova-studio-ultimate",
+  "version": "1.0.0",
+  "description": "NOVA STUDIO ULTIMATE — station de production musicale nouvelle génération (moteur audio Web, temps réel + rendu hors-ligne).",
+  "type": "module",
+  "private": true,
+  "directories": { "doc": "docs" },
+  "scripts": {
+    "start": "python3 -m http.server 8000 --bind 0.0.0.0",
+    "serve": "python3 -m http.server 8000 --bind 0.0.0.0",
+    "test": "node tests/run.mjs"
+  },
+  "keywords": ["daw", "music", "audio", "web-audio", "sequencer", "mastering", "ai"],
+  "license": "ISC",
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
+}

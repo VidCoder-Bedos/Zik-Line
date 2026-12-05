@@ -1,23 +1,151 @@
 # NOVA STUDIO ULTIMATE — Architecture
 
-## Principe
-Le moteur audio est **indépendant de l'interface** : `js/engine.js` ne connaît
-que le modèle de projet (`js/project.js`). L'UI (`js/app.js`) orchestre.
+## 1. Principes
 
-## Modules
-| Module | Rôle |
+1. **Le moteur audio ne connaît pas l'interface.** `js/engine.js` ne dépend que
+   du modèle (`js/project.js`). L'UI (`js/app.js`) orchestre et observe.
+2. **La synthèse est partagée.** Chaque timbre est décrit par une fonction
+   `(ctx, dest, …) → nœuds`, utilisable avec un `AudioContext` (temps réel) ou un
+   `OfflineAudioContext` (export). L'export est donc **le même signal** que le
+   monitoring, pas une approximation.
+3. **Aucune fonction décorative.** Une action affichée produit un son, une
+   mesure, un fichier ou une modification du modèle. Le reste est marqué
+   « en développement » dans l'onglet Aide / État.
+4. **Le thread audio n'est jamais bloqué.** La synthèse ne fait que créer des
+   nœuds et programmer des paramètres ; toute la logique (rendu DOM, analyse,
+   IA) tourne dans le thread principal, hors du graphe audio.
+
+## 2. Flux du signal
+
+```
+                   ┌──────────── bus d'effets partagés ────────────┐
+                   │  Convolver (réverb)         Delay + feedback │
+                   └──────▲──────────────────────────▲────────────┘
+                          │                          │
+ piste ──► HP 28 Hz ──► EQ bas ──► EQ médium ──► EQ aigu ──► Compresseur
+                                                              │
+                                                    Gain ──► Pan ──► Analyseur
+                                                                       │
+                                          bus de groupe (gain/mute) ◄──┤
+                                                                       │
+                                                                  Master (gain)
+                                                                       │
+                            Saturation (tanh, dry/wet) ──► Largeur M/S ──► Limiteur
+                                                                       │
+                                              Bypass A/B ──► Analyseur ──► Sortie
+```
+
+- Les **sends** réverb/delay partent après le compresseur de piste : la
+  compression n'est pas « envoyée » dans l'effet (comportement standard).
+- Le **bus master** est le seul endroit où le mastering agit. La source des
+  pistes n'est jamais modifiée : le traitement est **non destructif**.
+- **A/B** : un gain de bypass et un gain de chaîne se croisent en 10 ms ; le
+  limiteur continue de tourner mais sa sortie est coupée.
+
+## 3. Séquenceur
+
+- **Look-ahead** : un `setInterval` de 25 ms programme les événements jusqu'à
+  250 ms en avance. Aucun `setTimeout` par note.
+- Les événements sont triés une fois par lecture (`_buildEvents`) et parcourus
+  par un index, ce qui rend le coût linéaire même sur plusieurs milliers de notes.
+- **Boucle** : à chaque cycle, `_cycleOrigin` avance de la durée exacte de la
+  région ; les événements hors région sont ignorés, les clips audio et le
+  métronome sont replanifiés.
+- **Solo / mute** : filtrés à la construction des événements (une piste muette ou
+  non-solo n'entre jamais dans le graphe).
+- **Automation** : les points `{beat, value}` sont convertis en rampes linéaires
+  programmées sur `GainNode`/`StereoPannerNode` au démarrage de la lecture.
+
+## 4. Synthèse
+
+Chaque instrument est construit sans sample : oscillateurs, bruit filtré,
+enveloppes ADSR programmées sur les `AudioParam`.
+
+| Instrument | Technique |
 |---|---|
-| `js/engine.js` | AudioContext temps réel : synthèse (12 instruments génératifs), batterie synthétisée, EQ/comp/réverb à convolution/delay par piste, séquenceur, rendu hors-ligne WAV, analyseurs |
-| `js/project.js` | Modèle sérialisable : pistes, clips MIDI/audio, export MIDI SMF réel |
-| `js/ai.js` | NOVA AI locale : progressions, mélodies, basses, rythmiques par genre (gospel, afrobeat, hip-hop, EDM, jazz, R&B, reggae), analyse de mix, parsing d'instructions |
-| `js/app.js` | UI : timeline, piano roll, step sequencer, mixer, mastering, enregistrement micro, export |
+| Piano | additif (5 harmoniques, décroissance par harmonique) |
+| Rhodes | FM (modulateur ×2) + tine ×4 |
+| Hammond | tirettes sinusoïdales + vibrato LFO |
+| Orgue gospel | mixture saw + souffle filtré |
+| Basse | saw + sub, enveloppe de filtre résonant |
+| Lead / Pad / Cordes / Cuivres | multi-oscillateurs désaccordés + filtres (formants pour les cuivres) |
+| Pluck / Guitare | Karplus-Strong simplifié / filtre à décroissance |
+| Flûte / Marimba | sinus + souffle / partiels inharmoniques |
+| Batterie (13 éléments) | oscillateurs à enveloppe de hauteur (kick, toms, djembé), bruit filtré (snare, clap, hats, shaker, crash) |
 
-## Performances
-- Thread audio jamais bloqué par l'UI (Web Audio : le rendu est natif).
-- `latencyHint: 'interactive'` pour une latence minimale.
-- Mesures de niveau via `AnalyserNode` (aucun calcul coûteux dans la boucle audio).
+Les rampes exponentielles ne visent jamais 0 exactement (valeur plancher
+`0.0001`) : c'est une contrainte réelle de l'API, vérifiée par les tests.
 
-## Feuille de route native (Phase 10)
-Le moteur Web Audio est le socle **web**. La version desktop native (JUCE/C++,
-VST3/CLAP/AU, ASIO/WASAPI/Core Audio) réutilisera le même modèle de projet
-(JSON) et les mêmes algorithmes de génération (portés en C++). Voir `docs/ROADMAP.md`.
+## 5. Mesures
+
+- **Niveau par piste** : `AnalyserNode` dédié après le pan.
+- **LUFS momentané** : filtres de pondération K (highshelf +4 dB @ 1,5 kHz,
+  high-pass 38 Hz) puis moyenne quadratique sur 400 ms →
+  `−0,691 + 10·log10(meanSquare)`. C'est la formule LUFS-M de l'ITU-R BS.1770.
+- **Crête** : maximum absolu du signal master (crête *échantillon* ; le true peak
+  par sur-échantillonnage est listé comme partiel dans l'état des fonctions).
+- **Spectre** : `getByteFrequencyData`, échelle logarithmique approximative à
+  l'affichage.
+
+## 6. Persistance
+
+Format `.nova.json` (version 2) :
+
+```json
+{
+  "version": 2, "name": "…", "bpm": 120, "timeSig": [4, 4],
+  "lengthBeats": 64, "metronome": false,
+  "loop": { "enabled": false, "start": 0, "end": 16 },
+  "markers": [], "groups": [], "comments": [],
+  "master": { "volume": 0.8, "ceiling": -1, "width": 100, "saturation": 0, "mastering": false },
+  "tracks": [{ "id": "trk…", "instrument": "epiano", "automation": { "volume": [], "pan": [] },
+               "clips": [{ "type": "audio", "audioData": "<WAV base64>", "offsetSec": 0 }] }]
+}
+```
+
+- Les **clips audio** sont embarqués en WAV base64 (`serialize(project, true)`),
+  ce qui rend le fichier autonome. À la réouverture, `hydrateAudio()` décode les
+  buffers via `decodeAudioData`.
+- L'**autosave** utilise `serialize(project, false)` (sans audio) pour rester dans
+  les quotas du navigateur ; l'interface l'indique explicitement.
+- Les **versions locales** conservent MIDI, mixage et mastering.
+- **Undo/redo** : `cloneProject()` clone en profondeur sans dupliquer les buffers
+  audio (références partagées) → 60 niveaux sans explosion mémoire.
+
+## 7. NOVA AI
+
+Moteur de règles déterministe (aucun appel réseau) :
+
+1. `parseInstruction()` extrait genre, tonalité (FR/EN, bémols/dièses), mode
+   (majeur, mineur, dorien, afro…), actions demandées, nombre de mesures,
+   ambiance.
+2. Génération : progressions par genre (14), mélodies contraintes à la gamme,
+   basses alignées sur les accords, patterns de batterie (16 pas, swing),
+   arpèges (up/down/updown), harmonisation diatonique, arrangement par sections.
+3. `detectKey()` corrèle l'histogramme de hauteurs aux profils de Krumhansl
+   (majeur/mineur) sur les 12 rotations.
+4. **Cycle de validation** : la proposition est construite en données pures ;
+   `Prévisualiser` applique et lance la boucle, `Accepter` conserve,
+   `Annuler` retire les pistes créées. Aucune écriture sans action utilisateur.
+
+## 8. Tests
+
+`tests/mock-audio.mjs` implémente `AudioContext`, `OfflineAudioContext`, les
+paramètres audio (avec validation stricte : NaN interdit, rampe exponentielle
+vers 0 interdite) et les analyseurs. `tests/run.mjs` charge `index.html` dans
+jsdom, lance `app.js`, puis exerce l'application comme un utilisateur :
+transport, solo/mute, piano roll, step sequencer, undo, IA, mastering,
+sound design, exports, persistance.
+
+Limite assumée : jsdom ne produit pas de signal audio réel et ne rend pas de
+pixels. La géométrie CSS et le rendu sonore final doivent être validés dans un
+navigateur ; le mock garantit en revanche que le graphe est construit sans
+valeurs interdites et que chaque action a un effet mesurable.
+
+## 9. Vers la version native (Phase 10)
+
+Le modèle de projet JSON et les algorithmes de génération sont volontairement
+indépendants du navigateur. La version desktop (JUCE/C++, VST3/CLAP/AU,
+ASIO/WASAPI/Core Audio/JACK) réutilisera ce format et portera les fonctions de
+synthèse en DSP, avec un moteur de rendu hors thread graphique — la séparation
+moteur/UI déjà en place est la condition de cette migration.
