@@ -1788,6 +1788,16 @@ function init() {
       applyMastering, togglePlay,
     },
   };
+  // Métadonnées de déploiement (GitHub Pages) : version réellement en ligne
+  fetch('version.json', { cache: 'no-store' })
+    .then(r => (r.ok ? r.json() : null))
+    .then(v => {
+      if (!v) return;
+      const d = new Date(v.date);
+      $('#deployInfo').textContent = `en ligne : ${v.commit} · ${v.ref} · ${d.toLocaleString()}`;
+    })
+    .catch(() => { /* exécution locale : pas de version de déploiement */ });
+
   window.__novaBoot = 'prêt';
 }
 
