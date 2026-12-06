@@ -1,7 +1,7 @@
 # Déploiement du site web NOVA (démo navigateur). Aucun build, aucun backend.
 [build]
-  publish = "web"
-  command = "echo 'static site: web/'"
+  publish = "public"
+  command = "node scripts/build-web.mjs"
 
 [[headers]]
   for = "/js/*"

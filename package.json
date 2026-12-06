@@ -1,0 +1,16 @@
+{
+  "name": "nova-studio-ultimate",
+  "version": "1.2.0",
+  "private": true,
+  "description": "NOVA STUDIO ULTIMATE — DAW dans le navigateur (Web Audio) + moteur C++ autonome.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "dev": "python3 -m http.server 8000 --directory web",
+    "serve": "python3 -m http.server 8000 --directory public",
+    "start": "node scripts/build-web.mjs && python3 -m http.server 8000 --directory public",
+    "check": "node scripts/check-web.mjs"
+  },
+  "engines": { "node": ">=18" },
+  "license": "SEE LICENSE IN documentation/DEPENDENCIES_AND_LICENSES.md"
+}

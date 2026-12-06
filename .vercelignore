@@ -1,0 +1,10 @@
+build/
+dist/
+_site/
+documentation/
+src/
+tests/
+scripts/build-web.mjs
+.git/
+*.md
+CMakeLists.txt

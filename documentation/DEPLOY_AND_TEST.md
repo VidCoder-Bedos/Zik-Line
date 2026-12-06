@@ -36,30 +36,37 @@ Check: https://github.com/VidCoder-Bedos/Zik-Line/actions
 - Real audio drivers WASAPI/ASIO (no JUCE backend)
 - VST3/CLAP hosting, ML models, cloud licensing
 
-## 5b. Web demo (instant, no install)
-`web/` is a static build of the browser version of NOVA (HTML + ES modules, no backend).
-- Locally: `python3 -m http.server 8000 --directory web` → http://localhost:8000
-- GitHub Pages: enable *Settings → Pages → Source = GitHub Actions*; the included
-  `.github/workflows/pages.yml` then publishes `web/` on every push.
-- Any static host works: Netlify/Vercel can be connected directly to this repo —
-  `netlify.toml` and `vercel.json` already set `publish/output = web`, so there is
-  no build step and no configuration to do.
-- GitHub Pages needs a one-time click by the repo owner: *Settings → Pages →
-  Source = GitHub Actions* (API tokens cannot enable it: HTTP 403 verified).
-Audio in the browser uses Web Audio (needs a click to start, per browser policy).
+## 5b. Déploiement web (Vercel — configuration par défaut)
 
-## 5c. Vercel — dépannage (page qui ne s'ouvre pas)
+Le dépôt est un projet Vercel standard : **aucune option à cocher dans le dashboard**.
+
+```bash
+npm run build     # → public/  (copie web/ + version.json, vérifie les fichiers critiques)
+npm run check     # vérifie syntaxe JS, imports/exports, liens internes (échoue si cassé)
+```
+
+- Build command : `node scripts/build-web.mjs` (déjà dans `vercel.json`)
+- Output directory : `public` (déjà dans `vercel.json`)
+- Install command : aucune (zéro dépendance)
+- Root Directory : **laisser vide** — surtout pas `web` ni `public`
+
+Donc sur Vercel : *Add New Project → Import Git Repository → Deploy*. Rien d'autre.
+Résultat : `https://<projet>.vercel.app/` sert directement l'application.
+(.vercelignore exclut src/, tests/, documentation/ du déploiement.)
+
+Netlify : `netlify.toml` fait la même chose (publish `public`, build `npm run build`).
+GitHub Pages : publier le dossier `public/` (artifact de la CI `nova-web`).
+
+## 5c. Vercel — dépannage
 
 | Symptôme | Cause | Correctif |
 |---|---|---|
-| `404: NOT_FOUND` | la branche de production (`main`) ne contient pas `web/` | fusionner la PR, ou dans Vercel → Settings → Git → Production Branch = la branche qui contient `web/` |
-| `404` alors que `web/` existe | **Root Directory** réglé sur `web` dans le dashboard **et** `outputDirectory: web` dans `vercel.json` ⇒ Vercel cherche `web/web` | Root Directory = *vide* (racine du dépôt). `vercel.json` gère déjà `outputDirectory: web` |
-| Page blanche, aucune erreur | modules ES bloqués (MIME) ou mauvais chemin | `vercel.json` force `text/javascript` sur `/js/*` (présent). Vérifier que l'URL est `https://<projet>.vercel.app/` et non `/index.html` d'un proxy |
-| Page d'aiguillage « Ouverture de l'application… » | la racine est publiée au lieu de `web/` | c'est le fichier `index.html` anti-404 : il redirige vers `/web/`. Corriger Root Directory pour servir directement l'app |
-| Ancienne version affichée | cache | le site envoie `Cache-Control: no-cache`; faire Ctrl+F5 |
+| `404: NOT_FOUND` | la branche de production ne contient pas le projet web | merger la PR, ou Settings → Git → Production Branch |
+| `404` avec `web/` présent | Root Directory = `web` **et** output `public` ⇒ chemin doublé | Root Directory = vide |
+| Page blanche sans message | modules ES servis avec un mauvais MIME | `vercel.json` force `text/javascript` sur `/js/*` (présent) |
+| Ancienne version | cache navigateur | `Cache-Control: no-cache` + Ctrl+F5 |
 
-Diagnostic rapide : ouvrir `https://<projet>.vercel.app/web/` directement, puis `https://<projet>.vercel.app/js/app.js`
-(doit renvoyer du JavaScript, pas du HTML).
+Diagnostic : `https://<projet>.vercel.app/js/app.js` doit renvoyer du JavaScript, pas du HTML.
 
 ## 6. To move to a GUI app
 Requires: JUCE license (AGPL or commercial), Windows machine for WASAPI/ASIO validation,

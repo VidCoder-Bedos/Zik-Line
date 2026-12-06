@@ -6,3 +6,6 @@ build/
 .DS_Store
 .vs/
 out/
+public/
+_site/
+.vercel
