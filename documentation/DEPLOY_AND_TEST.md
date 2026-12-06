@@ -48,6 +48,19 @@ Check: https://github.com/VidCoder-Bedos/Zik-Line/actions
   Source = GitHub Actions* (API tokens cannot enable it: HTTP 403 verified).
 Audio in the browser uses Web Audio (needs a click to start, per browser policy).
 
+## 5c. Vercel — dépannage (page qui ne s'ouvre pas)
+
+| Symptôme | Cause | Correctif |
+|---|---|---|
+| `404: NOT_FOUND` | la branche de production (`main`) ne contient pas `web/` | fusionner la PR, ou dans Vercel → Settings → Git → Production Branch = la branche qui contient `web/` |
+| `404` alors que `web/` existe | **Root Directory** réglé sur `web` dans le dashboard **et** `outputDirectory: web` dans `vercel.json` ⇒ Vercel cherche `web/web` | Root Directory = *vide* (racine du dépôt). `vercel.json` gère déjà `outputDirectory: web` |
+| Page blanche, aucune erreur | modules ES bloqués (MIME) ou mauvais chemin | `vercel.json` force `text/javascript` sur `/js/*` (présent). Vérifier que l'URL est `https://<projet>.vercel.app/` et non `/index.html` d'un proxy |
+| Page d'aiguillage « Ouverture de l'application… » | la racine est publiée au lieu de `web/` | c'est le fichier `index.html` anti-404 : il redirige vers `/web/`. Corriger Root Directory pour servir directement l'app |
+| Ancienne version affichée | cache | le site envoie `Cache-Control: no-cache`; faire Ctrl+F5 |
+
+Diagnostic rapide : ouvrir `https://<projet>.vercel.app/web/` directement, puis `https://<projet>.vercel.app/js/app.js`
+(doit renvoyer du JavaScript, pas du HTML).
+
 ## 6. To move to a GUI app
 Requires: JUCE license (AGPL or commercial), Windows machine for WASAPI/ASIO validation,
 ~Phase 1b work described in documentation/DEVELOPMENT_ROADMAP.md.
