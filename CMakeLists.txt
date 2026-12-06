@@ -13,6 +13,7 @@ add_library(nova_core STATIC
   src/composer/HarmonicEngine.cpp src/composer/DrumSequencer.cpp
   src/instruments/Synth.cpp src/instruments/Sampler.cpp
   src/ai/MusicAnalysis.cpp src/ai/Orchestrator.cpp
+  src/composer/MidiFile.cpp src/core/Automation.cpp src/audio/AudioEditor.cpp src/audio/Mixer.cpp src/audio/Recorder.cpp src/instruments/Preset.cpp
 )
 target_include_directories(nova_core PUBLIC src)
 target_compile_options(nova_core PRIVATE -Wall -Wextra -Wpedantic)

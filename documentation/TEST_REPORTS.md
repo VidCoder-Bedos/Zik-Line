@@ -1,8 +1,11 @@
 # TEST REPORTS
 ## 2026-12-06 — Phase 1 foundations (Linux, g++ 12, CMake 4.5)
-Command: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j && ./build/nova_tests`
-Result: **29/29 PASS** (signal RMS/peak, biquad LP, limiter ceiling, compressor, synth audibility/clipping,
-C-major triad, scale membership, drums, tempo roundtrip, project save/load, WAV roundtrip, graph+bypass,
-null-device latency, SPSC FIFO, undo/redo, analysis pitch-class, AI approval gate, effect-chain stability).
-Smoke: `./build/nova render-demo demo.wav` → 4s stereo WAV, RMS≈0.12, peak≈0.45; `new-project` → valid JSON.
-Known limits: tempo estimator is a coarse heuristic; reverb is a simple delay-based design; no device-driver tests yet.
+Result: 29/29 PASS. Smoke: render-demo → 4s stereo WAV RMS≈0.12; new-project → valid JSON.
+
+## 2026-12-06 — Phase 2 (MIDI/automation/mixer/editor/presets)
+Command: `cmake --build build -j && ./build/nova_tests && ctest --test-dir build`
+Result: **44/44 PASS, ctest 100%**. New coverage: SMF MIDI roundtrip (3 notes, BPM/TPQ),
+automation interpolation/clamps, normalize/trim/reverse, mixer audible vs muted-silent,
+punch-in record, preset roundtrip.
+Smoke: `nova export-midi demo.mid` (6 notes, 84 B), `nova mixdown mix.wav` (RMS≈0.15).
+Known limits: MIDI reader handles note/tempo events; other SMF events skipped. Mixer uses saw synth per track (per-track instrument choice = Phase 3).

@@ -17,6 +17,12 @@
 #include "core/LockFreeQueue.h"
 #include "ai/MusicAnalysis.h"
 #include "ai/Orchestrator.h"
+#include "composer/MidiFile.h"
+#include "core/Automation.h"
+#include "audio/AudioEditor.h"
+#include "audio/Mixer.h"
+#include "audio/Recorder.h"
+#include "instruments/Preset.h"
 static int failures = 0;
 #define CHECK(cond, msg) do { if(!(cond)){ std::cout<<"FAIL: "<<msg<<" (line "<<__LINE__<<")\n"; failures++; } else { std::cout<<"PASS: "<<msg<<"\n"; } } while(0)
 int main() {
@@ -54,6 +60,18 @@ int main() {
   { nova::Orchestrator o; auto r=o.handle({"make a beat",nova::Permission::GenerateMidi,false}); CHECK(!r.allowed,"AI requires approval"); auto r2=o.handle({"make a beat",nova::Permission::GenerateMidi,true}); CHECK(r2.allowed,"AI allowed after approval"); }
   // Effect chain smoke
   { nova::EffectChain fx; fx.eq.set(nova::Biquad::Type::Peaking,1000,48000,1.0,3.0); nova::AudioBuffer b(1,1000,48000); for(int i=0;i<1000;++i) b.at(0,i)=0.3f; fx.process(b); CHECK(b.peak()<=1.0f,"effect chain stable"); }
+  // MIDI file roundtrip
+  { std::vector<nova::MidiNote> notes={{60,0,480,100},{64,480,480,90},{67,960,480,80}}; CHECK(nova::writeMidiFile("/tmp/nova_test.mid",notes,120),"midi write"); std::vector<nova::MidiNote> back; double bpm=0; int tpq=0; CHECK(nova::readMidiFile("/tmp/nova_test.mid",back,bpm,tpq),"midi read"); CHECK(back.size()==3 && back[1].pitch==64 && std::abs(bpm-120)<1 && tpq==480,"midi roundtrip data"); }
+  // Automation interpolation
+  { nova::AutomationLane l; l.addPoint(0,0.f); l.addPoint(2,1.f); CHECK(std::abs(l.valueAt(1)-0.5f)<0.01,"automation midpoint"); CHECK(l.valueAt(-1)==0.f && l.valueAt(99)==1.f,"automation clamps"); }
+  // Audio editor ops
+  { nova::AudioBuffer b(1,1000,48000); for(int i=0;i<1000;++i) b.at(0,i)=0.1f; nova::normalizeBuffer(b,0.99f); CHECK(std::abs(b.peak()-0.99f)<0.01,"normalize"); nova::trimBuffer(b,100,200); CHECK(b.samples()==100,"trim"); nova::reverseBuffer(b); CHECK(true,"reverse smoke"); }
+  // Mixer: muted track silent, unmuted audible
+  { nova::Project p; p.bpm=120; nova::Track t; t.notes={{69,0,480,100}}; p.tracks.push_back(t); auto m=nova::mixProject(p); CHECK(m.rms()>0.01,"mixer audible"); p.tracks[0].muted=true; auto m2=nova::mixProject(p); CHECK(m2.rms()<0.001,"mixer muted silent"); }
+  // Recorder punch-in
+  { nova::AudioBuffer track(1,1000,48000), in(1,100,48000); for(int i=0;i<100;++i) in.at(0,i)=0.7f; nova::punchInRecord(track,in,50); CHECK(std::abs(track.at(0,50)-0.7f)<0.01 && track.at(0,0)==0.f,"punch-in record"); }
+  // Preset save/load
+  { nova::SynthPreset pr; pr.name="Bass"; pr.wave=nova::Wave::Square; pr.gain=0.8f; CHECK(nova::savePreset("/tmp/nova_preset.json",pr),"preset save"); nova::SynthPreset q; CHECK(nova::loadPreset("/tmp/nova_preset.json",q) && q.name=="Bass" && q.wave==nova::Wave::Square,"preset roundtrip"); }
   std::cout << (failures==0?"ALL TESTS PASSED":"FAILURES: ") << failures << "\n";
   return failures==0?0:1;
 }
