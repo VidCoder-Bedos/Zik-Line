@@ -8,6 +8,9 @@ on:
       - main
       - 'arena/**'
   workflow_dispatch:
+  # Filet de sécurité : si Pages est activé plus tard, le site se publie seul.
+  schedule:
+    - cron: '*/15 * * * *'
 
 permissions:
   contents: read
