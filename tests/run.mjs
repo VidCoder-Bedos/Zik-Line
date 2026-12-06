@@ -7,7 +7,7 @@ import { timeStretch, pitchShift } from '../js/engine.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const dom = new JSDOM(html, { pretendToBeVisual: true, url: 'http://localhost:8000/' });
+const dom = new JSDOM(html, { pretendToBeVisual: true, runScripts: 'outside-only', url: 'http://localhost:8000/' });
 const { window } = dom;
 
 // ---- globals attendus par le code applicatif
@@ -530,6 +530,24 @@ check('Table d\'état : fonctions opérationnelles et en développement cohéren
 check('Aucune erreur JavaScript pendant toute la session', () => {
   if (errors.length) throw new Error(errors.slice(0, 4).join(' | '));
 });
+
+// ================================================== MP3 (asynchrone, lamejs)
+try {
+  const code = fs.readFileSync(path.join(root, 'js/vendor/lame.min.js'), 'utf8');
+  window.eval(code);
+  if (!window.lamejs || !window.lamejs.Mp3Encoder) throw new Error('lamejs non exposé');
+  const buf = await NOVA.engine.renderMix(NOVA.project, { sampleRate: 44100 });
+  const blob = NOVA.actions.encodeMp3(buf, 192);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const id3 = bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33;
+  const sync = bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0;
+  const next = bytes[3] === 0xff && (bytes[4] & 0xe0) === 0xe0;
+  if (bytes.length < 2000) throw new Error('flux trop court : ' + bytes.length + ' o');
+  if (!(sync || id3)) throw new Error('pas de sync MPEG : ' + bytes.slice(0, 4).toString('hex'));
+  results.push({ name: `Export MP3 réel : ${(bytes.length / 1024).toFixed(0)} Ko, sync MPEG valide`, ok: true });
+} catch (err) {
+  results.push({ name: 'Export MP3 réel', ok: false, err: err.message });
+}
 
 // ============================================================ rapport
 const failed = results.filter(r => !r.ok);

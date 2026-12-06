@@ -1022,6 +1022,56 @@ async function exportStems() {
   } catch (err) { setReport('#masterReport', 'Échec des stems : ' + err.message); }
   finally { btn.textContent = old; btn.disabled = false; }
 }
+function floatToInt16(data) {
+  const out = new Int16Array(data.length);
+  for (let i = 0; i < data.length; i++) {
+    const v = Math.max(-1, Math.min(1, data[i]));
+    out[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+  }
+  return out;
+}
+
+/** Encodage MP3 réel via lamejs (vendorisé, LGPL). Retourne un Blob audio/mpeg. */
+function encodeMp3(buffer, kbps = 192) {
+  const lame = window.lamejs;
+  if (!lame || !lame.Mp3Encoder) throw new Error('Encodeur MP3 non chargé (js/vendor/lame.min.js).');
+  const channels = Math.min(2, buffer.numberOfChannels);
+  const encoder = new lame.Mp3Encoder(channels, buffer.sampleRate, kbps);
+  const left = floatToInt16(buffer.getChannelData(0));
+  const right = channels > 1 ? floatToInt16(buffer.getChannelData(1)) : null;
+  const BLOCK = 1152;
+  const chunks = [];
+  for (let i = 0; i < left.length; i += BLOCK) {
+    const l = left.subarray(i, i + BLOCK);
+    const buf = right ? encoder.encodeBuffer(l, right.subarray(i, i + BLOCK)) : encoder.encodeBuffer(l);
+    if (buf.length) chunks.push(new Uint8Array(buf));
+  }
+  const tail = encoder.flush();
+  if (tail.length) chunks.push(new Uint8Array(tail));
+  return new Blob(chunks, { type: 'audio/mpeg' });
+}
+
+async function exportMp3() {
+  const btn = $('#btnExportMp3');
+  const old = btn.textContent;
+  btn.textContent = '⏳ encodage…'; btn.disabled = true;
+  try {
+    // MP3 n'accepte que 32/44,1/48 kHz : on rend dans la fréquence la plus proche
+    const asked = parseInt($('#expRate').value) || 44100;
+    const sr = asked === 48000 ? 48000 : 44100;
+    const kbps = parseInt($('#expBitrate').value) || 192;
+    const buf = await engine.renderMix(proj(), { sampleRate: sr });
+    const blob = encodeMp3(buf, kbps);
+    download(blob, `${safeName(proj().name)}_${sr}_${kbps}kbps.mp3`);
+    setReport('#masterReport', `MP3 exporté : ${sr} Hz, ${kbps} kb/s, ${(buf.duration).toFixed(1)} s, ${(blob.size / 1024).toFixed(0)} Ko.` +
+      (asked !== sr ? ` (rendu à ${sr} Hz, format MP3 limité à 48 kHz)` : ''));
+  } catch (err) {
+    setReport('#masterReport', 'Échec MP3 : ' + err.message);
+  } finally {
+    btn.textContent = old; btn.disabled = false;
+  }
+}
+
 function exportMidiFile() {
   const blob = exportMidi(proj());
   download(blob, safeName(proj().name) + '.mid');
@@ -1314,7 +1364,8 @@ const FEATURES = [
   ['Transposition à durée constante (±12 demi-tons)', 'ok', 'WSOLA + ré-échantillonnage interpolé'],
   ['True Peak (sur-échantillonnage)', 'partiel', 'Crête échantillon mesurée ; ITU-R BS.1770-4 TP à venir'],
   ['Correction vocale (pitch/timing)', 'dev', 'Éditeur de prises disponible'],
-  ['Export MP3 / FLAC / OGG', 'dev', 'Encodeurs à intégrer (WAV opérationnel)'],
+  ['Export MP3 (128–320 kb/s)', 'ok', 'Encodeur lamejs vendorisé, 44,1/48 kHz'],
+  ['Export FLAC / OGG', 'dev', 'Encodeurs sans perte/Vorbis à intégrer (WAV et MP3 opérationnels)'],
   ['Synthèse granulaire / matrice de modulation', 'dev', 'Moteur de synthèse actuel : soustractif/additif'],
   ['Phase vocoder (qualité studio sur grandes étirements)', 'dev', 'WSOLA opérationnel jusqu\'à ±4×'],
   ['Bus imbriqués, sidechain et routage libre', 'dev', 'Bus de groupes simples opérationnels'],
@@ -1374,7 +1425,7 @@ function init() {
   refreshAll();
   renderTakes();
   updateHistoryUI();
-  $('#verLabel').textContent = 'v1.1';
+  $('#verLabel').textContent = 'v1.2';
   $('#engineInfo').textContent = (window.AudioContext || window.webkitAudioContext) ? 'Web Audio · OfflineAudioContext' : 'Web Audio non supporté';
   $('#aboutText').textContent = 'NOVA STUDIO ULTIMATE — Create Without Limits. Station de production musicale modulaire : moteur audio Web (temps réel + rendu hors-ligne), composition assistée, mixage, mastering non destructif, laboratoire sonore et collaboration locale. Aucune fonction affichée comme opérationnelle n\'est simulée.';
 
@@ -1441,6 +1492,7 @@ function init() {
   $('#btnExportMidi').onclick = exportMidiFile;
   $('#btnExportHQ').onclick = exportWav;
   $('#btnExportStems').onclick = exportStems;
+  $('#btnExportMp3').onclick = exportMp3;
 
   // production
   $('#btnAddTrack').onclick = () => {
@@ -1806,7 +1858,7 @@ function init() {
       play, stop, seek, undo, redo, switchWs, aiGenerate, aiAccept, aiCancel, aiPreview,
       exportMidi: exportMidiFile, renderMix: renderProjectWav, applyPlan, buildPlan,
       snapshot, refreshAll, sampleOp, detectTransients, addComment, saveVersion,
-      applyMastering, togglePlay,
+      applyMastering, togglePlay, encodeMp3, exportMp3,
     },
   };
   // Métadonnées de déploiement (GitHub Pages) : version réellement en ligne

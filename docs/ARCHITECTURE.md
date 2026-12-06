@@ -96,6 +96,15 @@ pour 4 s d'audio (≈ 17× le temps réel). Limite assumée : au-delà de ±4× 
 des transitoires très denses, un phase vocoder serait supérieur (listé « en
 développement »).
 
+## 4 ter. Export MP3
+
+L'encodeur `lamejs` (LGPL, voir `THIRD_PARTY.md`) est vendorisé et chargé par
+une balise `<script>` classique ; il est donc absent du graphe de modules ES et
+n'alourdit pas le démarrage. `encodeMp3(buffer, kbps)` convertit les flottants
+en PCM 16 bits, encode par blocs de 1152 échantillons et renvoie un `Blob`
+`audio/mpeg`. Le format MP3 n'acceptant que 32/44,1/48 kHz, un rendu demandé à
+88,2 ou 96 kHz est automatiquement ramené à 44,1 kHz (l'interface l'indique).
+
 ## 5. Mesures
 
 - **Niveau par piste** : `AnalyserNode` dédié après le pan.

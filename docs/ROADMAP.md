@@ -52,9 +52,10 @@ Légende : ✅ opérationnel et testé · ◐ partiel · ⏳ en développement
 - [x] Analyse spectrale, LUFS-M, crête, rapport d'analyse de mixage
 - [x] Chaîne non destructive : saturation, largeur M/S, limiteur, plafond
 - [x] A/B instantané, suggestion NOVA par genre et cible (streaming/club/podcast/hifi)
-- [x] Export 16/24/32 bits float, 44,1 à 96 kHz, stems
+- [x] Export 16/24/32 bits float, 44,1 à 96 kHz, stems, MP3
 - [ ] Compression multibande, EQ dynamique, référencement entre morceaux ⏳
-- [ ] True Peak (sur-échantillonnage), export MP3/FLAC/OGG ⏳
+- [x] **Export MP3** 128–320 kb/s (encodeur vendorisé) — vérifié par test
+- [ ] True Peak (sur-échantillonnage), export FLAC/OGG ⏳
 
 ## Phase 7 — NOVA AI ✅ (local)
 - [x] Interprétation FR/EN (genre, tonalité, mode, actions, mesures, ambiance)

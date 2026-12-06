@@ -45,7 +45,9 @@ et crête. Les envois alimentent des bus d'effets partagés.
 2. `Suggestion NOVA` propose plafond/largeur/saturation selon le genre et la cible.
 3. `Activer la chaîne` applique le traitement sur le bus master (non destructif).
 4. `A/B` coupe instantanément la chaîne pour comparer.
-5. Export : fréquence et résolution puis `Export WAV master` ou `Stems`.
+5. Export : fréquence et résolution puis `Export WAV master`, `Stems`, ou
+   `Export MP3` (128 à 320 kb/s ; le MP3 est limité à 44,1/48 kHz, l'interface
+   le précise si vous avez choisi 88,2/96 kHz).
 
 > Le mastering n'est jamais appliqué automatiquement.
 

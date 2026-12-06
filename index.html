@@ -207,7 +207,11 @@
         <div class="row"><label>Résolution</label><select id="expDepth">
           <option value="16">16 bits PCM</option><option value="24" selected>24 bits PCM</option>
           <option value="32">32 bits float</option></select></div>
+        <div class="row"><label>MP3</label><select id="expBitrate">
+          <option value="128">128 kb/s</option><option value="192" selected>192 kb/s</option>
+          <option value="256">256 kb/s</option><option value="320">320 kb/s</option></select></div>
         <div class="row btns"><button id="btnExportHQ">⬇ Export WAV master</button><button id="btnExportStems">⬇ Stems</button></div>
+        <div class="row btns"><button id="btnExportMp3">⬇ Export MP3</button></div>
       </div>
     </div>
   </section>
@@ -336,6 +340,8 @@
   });
 })();
 </script>
+<!-- Encodeur MP3 (lamejs 1.2.1, LGPL — voir js/vendor/lamejs.LICENSE.txt) -->
+<script src="js/vendor/lame.min.js"></script>
 <script type="module" src="js/app.js" onerror="window.__novaBoot='échec du chargement de app.js'"></script>
 </body>
 </html>

@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## v1.2.0 — export MP3 réel
+
+### Ajouté
+- Encodeur MP3 **lamejs 1.2.1** vendorisé (`js/vendor/lame.min.js`, LGPL,
+  attribution dans `THIRD_PARTY.md`), chargé hors du graphe de modules.
+- `encodeMp3()` : conversion flottant → PCM 16 bits, blocs de 1152, `Blob`
+  `audio/mpeg` ; débit 128/192/256/320 kb/s.
+- Bouton **Export MP3** dans Mastering, avec repli automatique à 44,1 kHz pour
+  les projets rendus en 88,2/96 kHz (limite du format).
+- Test d'intégration : flux MP3 non vide avec sync MPEG valide (798 Ko pour le
+  projet de démonstration).
+
+### Documentation
+`THIRD_PARTY.md`, README (formats), ARCHITECTURE (export MP3), ROADMAP, guide.
+
 ## v1.1.0 — étirement temporel WSOLA et transposition à durée constante
 
 ### Ajouté
