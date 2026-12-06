@@ -28,6 +28,9 @@ const required = ['index.html', 'css/style.css', 'js/app.js', 'js/engine.js', 'j
 for (const f of required) {
   if (!existsSync(join(out, f))) { console.error(`ERREUR : ${f} manquant dans public/`); process.exit(1); }
 }
+// L'application est servie à la racine de public/ : pas de sous-dossier /web/
+if (existsSync(join(out, 'web'))) { console.error('ERREUR : public/web présent (chemin doublé)'); process.exit(1);
+}
 let total = 0, files = 0;
 async function walk(d) { for (const e of await readdir(d, { withFileTypes: true })) {
   const p = join(d, e.name); if (e.isDirectory()) await walk(p);
