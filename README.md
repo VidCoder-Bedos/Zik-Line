@@ -90,6 +90,22 @@ docs/ROADMAP.md        feuille de route par phases, avec l'état réel
 docs/USER_GUIDE.md     guide d'utilisation par espace de travail
 ```
 
+## Déploiement
+
+Le site est entièrement statique et se publie tel quel :
+
+```bash
+npm run build:site        # → _site/  (≈ 190 Ko)
+npm run package:deploy    # → deploy/nova-studio-ultimate.zip (≈ 57 Ko)
+```
+
+- **Netlify Drop** : glisser `_site/` sur <https://app.netlify.com/drop> — URL immédiate.
+- **Netlify / Vercel / Cloudflare Pages connectés au dépôt** : configuration déjà
+  fournie (`netlify.toml`, `vercel.json`, `_headers`) → **chaque push republie le site**.
+- Le pied de page affiche le commit réellement en ligne (`version.json`).
+
+Détail des quatre options, prérequis et vérifications : [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 ## Si la page ne s'affiche pas
 
 1. Vérifier que l'URL est bien `http://localhost:8000` (ou l'URL de prévisualisation),

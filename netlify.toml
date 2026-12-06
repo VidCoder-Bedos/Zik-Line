@@ -1,0 +1,27 @@
+# Netlify — configuration de déploiement NOVA STUDIO ULTIMATE
+# Le site est entièrement statique : aucun runtime, aucune variable d'environnement.
+
+[build]
+  command = "node scripts/build-site.mjs"
+  publish = "_site"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Jamais de version périmée en cache (le pied de page affiche le commit en ligne)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "no-store, no-cache, must-revalidate, max-age=0"
+    X-Content-Type-Options = "nosniff"
+
+# Types MIME explicites pour les modules ES
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
+
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Content-Type = "text/css; charset=utf-8"

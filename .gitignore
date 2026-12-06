@@ -7,3 +7,5 @@ npm-debug.log*
 .arena/
 .cache/
 coverage/
+_site/
+deploy/

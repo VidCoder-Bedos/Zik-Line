@@ -10,7 +10,9 @@
   "scripts": {
     "start": "python3 serve.py",
     "serve": "python3 serve.py",
-    "test": "node tests/run.mjs"
+    "test": "node tests/run.mjs",
+    "build:site": "node scripts/build-site.mjs",
+    "package:deploy": "node scripts/build-site.mjs && python3 scripts/zip-site.py"
   },
   "keywords": [
     "daw",
