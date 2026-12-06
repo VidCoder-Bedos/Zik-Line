@@ -16,9 +16,11 @@ add_library(nova_core STATIC
   src/composer/MidiFile.cpp src/core/Automation.cpp src/audio/AudioEditor.cpp src/audio/Mixer.cpp src/audio/Recorder.cpp src/instruments/Preset.cpp src/dsp/Mastering.cpp src/audio/Stems.cpp
 )
 target_include_directories(nova_core PUBLIC src)
-target_compile_options(nova_core PRIVATE -Wall -Wextra -Wpedantic)
 if(MSVC)
-  target_compile_options(nova_core PRIVATE /W4)
+  target_compile_options(nova_core PRIVATE /W4 /permissive-)
+  target_compile_definitions(nova_core PRIVATE _USE_MATH_DEFINES NOMINMAX)
+else()
+  target_compile_options(nova_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_executable(nova src/app/main.cpp)
 target_link_libraries(nova PRIVATE nova_core)

@@ -1,0 +1,29 @@
+name: Web (build + vérification)
+on:
+  push:
+    branches: [main, "arena/**"]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Vérifier le site (syntaxe, imports, fichiers)
+        run: node scripts/check-web.mjs
+      - name: Build public/
+        run: node scripts/build-web.mjs
+      - name: Servir et tester en HTTP
+        run: |
+          python3 -m http.server 8000 --directory public &
+          sleep 2
+          curl -fsS http://127.0.0.1:8000/ | head -3
+          curl -fsS -o /dev/null -w "app.js %{http_code} %{content_type}\n" http://127.0.0.1:8000/js/app.js
+          curl -fsS -o /dev/null -w "css %{http_code} %{content_type}\n" http://127.0.0.1:8000/css/style.css
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-web
+          path: public

@@ -1,5 +1,8 @@
 #include "instruments/Synth.h"
 #include "core/Types.h"
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 #include <cmath>
 namespace nova {
 void Adsr::set(double a_,double d_,double s_,double r_,double sr_){a=a_;d=d_;s=s_;r=r_;sr=sr_;}
