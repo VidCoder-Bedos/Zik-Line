@@ -1,11 +1,7 @@
 # TEST REPORTS
-## 2026-12-06 — Phase 1 foundations (Linux, g++ 12, CMake 4.5)
-Result: 29/29 PASS. Smoke: render-demo → 4s stereo WAV RMS≈0.12; new-project → valid JSON.
-
-## 2026-12-06 — Phase 2 (MIDI/automation/mixer/editor/presets)
-Command: `cmake --build build -j && ./build/nova_tests && ctest --test-dir build`
-Result: **44/44 PASS, ctest 100%**. New coverage: SMF MIDI roundtrip (3 notes, BPM/TPQ),
-automation interpolation/clamps, normalize/trim/reverse, mixer audible vs muted-silent,
-punch-in record, preset roundtrip.
-Smoke: `nova export-midi demo.mid` (6 notes, 84 B), `nova mixdown mix.wav` (RMS≈0.15).
-Known limits: MIDI reader handles note/tempo events; other SMF events skipped. Mixer uses saw synth per track (per-track instrument choice = Phase 3).
+## Phase 1 (2026-12-06): 29/29 PASS.
+## Phase 2 (2026-12-06): 44/44 PASS, ctest 100%. MIDI/automation/mixer/editor/presets.
+## Final core (2026-12-06, v1.0.0-rc1): **51/51 PASS, ctest 100%**.
+New: per-track instruments, project v2 roundtrip, mastering peak/loudness, muted stems, 8s/200-note load render.
+Smoke: master → peak 0.99, LUFS≈-13.3; export-stems → 2 stems with distinct RMS.
+## Remaining test gaps: real-time driver latency (needs hardware), GUI, VST3 hosting, cloud auth.

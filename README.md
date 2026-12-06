@@ -13,8 +13,6 @@ cmake --build build -j
 ```
 Requires CMake ≥3.24 and a C++20 compiler. No third-party dependencies in the core build.
 
-## Status
-Phase 0 (audit/architecture) + Phase 1 foundations: audio engine, DSP, synth, MIDI/harmony,
-project save/load, WAV I/O, offline render, AI analysis + controlled orchestration — all tested.
-JUCE/WASAPI/ASIO, GUI, cloud licensing and ML models are documented integration points, not yet implemented.
-See `documentation/` for specification, architecture, roadmap, licenses and test reports.
+## Status — v1.0.0-rc1 (core complete, 51 tests passing)
+Audio engine, DSP, synth/sampler, MIDI files, automation, mixer/stems/mastering, recorder, editor, presets, project v2, AI gateway — all tested via CLI (`nova version|render-demo|new-project|export-midi|mixdown|master|export-stems`).
+GUI (JUCE), WASAPI/ASIO drivers, VST3 hosting, ONNX models and cloud licensing remain documented integration points requiring license/hardware/backend (see RELEASE_NOTES.md).

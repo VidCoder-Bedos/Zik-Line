@@ -1,5 +1,7 @@
 # CHANGELOG
+## 1.0.0-rc1 — 2026-12-06 (core complete)
+Per-track instruments, project v2, mastering, stems export, load tests, packaging script, release notes. 51 tests passing.
 ## 0.2.0 — 2026-12-06 (Phase 2)
-- MIDI file import/export (SMF), automation lanes, offline mixer/mixdown, punch-in recorder, audio editor (trim/fade/normalize/reverse), synth presets. 44 tests passing. CLI: export-midi, mixdown.
-## 0.1.0 — 2026-12-06 (Phase 0 + Phase 1 foundations)
-- C++20/CMake core: audio engine, DSP, synth/sampler, harmony/drums, WAV I/O, project JSON, AI analysis+orchestrator. 29 tests passing.
+MIDI files, automation, mixer, recorder, editor, presets. 44 tests.
+## 0.1.0 — 2026-12-06 (Phase 0+1)
+Engine, DSP, synth, WAV, project, AI gateway. 29 tests.

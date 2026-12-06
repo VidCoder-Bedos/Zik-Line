@@ -12,7 +12,8 @@ AudioBuffer mixProject(const Project& p, int totalSamples){
   for(auto& t: p.tracks){
     if(t.muted) continue;
     AudioBuffer trackBuf(2, need, p.sampleRate);
-    renderMidi(trackBuf, t.notes, Wave::Saw, tps);
+    Wave w = t.instrumentWave==0?Wave::Sine:(t.instrumentWave==2?Wave::Square:Wave::Saw);
+    renderMidi(trackBuf, t.notes, w, tps);
     applyGain(trackBuf, t.gain); applyPan(trackBuf, t.pan);
     mix.addFrom(trackBuf);
   }

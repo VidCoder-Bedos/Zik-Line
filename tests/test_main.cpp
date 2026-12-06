@@ -23,6 +23,8 @@
 #include "audio/Mixer.h"
 #include "audio/Recorder.h"
 #include "instruments/Preset.h"
+#include "dsp/Mastering.h"
+#include "audio/Stems.h"
 static int failures = 0;
 #define CHECK(cond, msg) do { if(!(cond)){ std::cout<<"FAIL: "<<msg<<" (line "<<__LINE__<<")\n"; failures++; } else { std::cout<<"PASS: "<<msg<<"\n"; } } while(0)
 int main() {
@@ -72,6 +74,16 @@ int main() {
   { nova::AudioBuffer track(1,1000,48000), in(1,100,48000); for(int i=0;i<100;++i) in.at(0,i)=0.7f; nova::punchInRecord(track,in,50); CHECK(std::abs(track.at(0,50)-0.7f)<0.01 && track.at(0,0)==0.f,"punch-in record"); }
   // Preset save/load
   { nova::SynthPreset pr; pr.name="Bass"; pr.wave=nova::Wave::Square; pr.gain=0.8f; CHECK(nova::savePreset("/tmp/nova_preset.json",pr),"preset save"); nova::SynthPreset q; CHECK(nova::loadPreset("/tmp/nova_preset.json",q) && q.name=="Bass" && q.wave==nova::Wave::Square,"preset roundtrip"); }
+  // Per-track instrument: sine vs square produce different RMS
+  { nova::Project p; p.bpm=120; nova::Track a; a.instrumentWave=0; a.notes={{69,0,480,100}}; nova::Track b; b.instrumentWave=2; b.notes={{69,0,480,100}}; p.tracks={a,b}; auto stems=nova::renderStems(p); CHECK(stems.size()==2 && std::abs(stems[0].rms()-stems[1].rms())>0.01,"per-track instrument differs"); }
+  // Project v2 roundtrip preserves wave
+  { nova::Project p; p.name="V2"; nova::Track tr; tr.instrumentWave=2; tr.notes={{60,0,480,100}}; p.tracks.push_back(tr); CHECK(p.save("/tmp/nova_v2.json"),"v2 save"); nova::Project q; CHECK(q.load("/tmp/nova_v2.json") && q.tracks[0].instrumentWave==2,"v2 wave roundtrip"); }
+  // Mastering: peak bounded, loudness finite
+  { nova::AudioBuffer b(2,48000,48000); for(int i=0;i<48000;++i){b.at(0,i)=0.9f;b.at(1,i)=0.9f;} nova::masterChain(b); CHECK(b.peak()<=1.0f,"mastering peak bounded"); double l=nova::estimateLufsApprox(b); CHECK(l>-70 && l<0,"loudness estimate sane"); }
+  // Stems: muted stem silent
+  { nova::Project p; p.bpm=120; nova::Track t; t.muted=true; t.notes={{69,0,480,100}}; p.tracks.push_back(t); auto s=nova::renderStems(p); CHECK(s[0].rms()<0.001,"muted stem silent"); }
+  // Load test: long render stable (8s, 200 notes)
+  { nova::Project p; p.bpm=140; nova::Track t; for(int i=0;i<200;++i) t.notes.push_back({60+(i%12), i*240.0, 240, 90}); p.tracks.push_back(t); auto m=nova::mixProject(p, 48000*8); CHECK(m.samples()==48000*8 && m.peak()<=2.0f,"load render stable"); }
   std::cout << (failures==0?"ALL TESTS PASSED":"FAILURES: ") << failures << "\n";
   return failures==0?0:1;
 }

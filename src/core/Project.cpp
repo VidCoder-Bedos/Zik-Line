@@ -5,9 +5,9 @@ namespace nova {
 // Minimal, versioned JSON project format (nova-project v1). Hand-written, no external JSON dep.
 bool Project::save(const std::string& path) const {
   std::ofstream f(path); if(!f) return false;
-  f<<"{\"format\":\"nova-project\",\"version\":1,\"name\":\""<<name<<"\",\"bpm\":"<<bpm<<",\"sampleRate\":"<<sampleRate<<",\"tracks\":[";
+  f<<"{\"format\":\"nova-project\",\"version\":2,\"name\":\""<<name<<"\",\"bpm\":"<<bpm<<",\"sampleRate\":"<<sampleRate<<",\"tracks\":[";
   for(size_t t=0;t<tracks.size();++t){ auto& tr=tracks[t]; if(t) f<<",";
-    f<<"{\"name\":\""<<tr.name<<"\",\"gain\":"<<tr.gain<<",\"pan\":"<<tr.pan<<",\"muted\":"<<(tr.muted?"true":"false")<<",\"notes\":[";
+    f<<"{\"name\":\""<<tr.name<<"\",\"gain\":"<<tr.gain<<",\"pan\":"<<tr.pan<<",\"muted\":"<<(tr.muted?"true":"false")<<",\"wave\":"<<tr.instrumentWave<<",\"notes\":[";
     for(size_t i=0;i<tr.notes.size();++i){ auto& n=tr.notes[i]; if(i) f<<","; f<<"{\"pitch\":"<<n.pitch<<",\"start\":"<<n.startTick<<",\"len\":"<<n.lengthTicks<<",\"vel\":"<<n.velocity<<"}"; }
     f<<"]}";
   }
@@ -23,7 +23,7 @@ bool Project::load(const std::string& path) {
   while(true){ size_t tp=s.find("\"name\"",pos); if(tp==std::string::npos) break;
     // skip project-level name (first occurrence is project name): track names follow "tracks"
     size_t tracksPos=s.find("\"tracks\""); if(tp<tracksPos) { pos=tp+6; continue; }
-    Track tr; tr.name=strAfter(s,"\"name\"",pos); tr.gain=(float)numAfter(s,"\"gain\"",pos); tr.pan=(float)numAfter(s,"\"pan\"",pos);
+    Track tr; tr.name=strAfter(s,"\"name\"",pos); tr.gain=(float)numAfter(s,"\"gain\"",pos); tr.pan=(float)numAfter(s,"\"pan\"",pos); tr.instrumentWave=(int)numAfter(s,"\"wave\"",pos);
     size_t notesPos=s.find("\"notes\"",pos); size_t endPos=s.find("]}",notesPos); if(endPos==std::string::npos) endPos=s.size();
     size_t np=notesPos;
     while(true){ size_t pp=s.find("\"pitch\"",np); if(pp==std::string::npos||pp>endPos) break;
