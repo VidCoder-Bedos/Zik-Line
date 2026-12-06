@@ -1,7 +1,18 @@
-# Déploiement du site web NOVA (démo navigateur). Aucun build nécessaire.
+# Déploiement du site web NOVA (démo navigateur). Aucun build, aucun backend.
 [build]
   publish = "web"
   command = "echo 'static site: web/'"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
+    Cache-Control = "no-cache, must-revalidate"
+
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Content-Type = "text/css; charset=utf-8"
 
 [[headers]]
   for = "/*"
