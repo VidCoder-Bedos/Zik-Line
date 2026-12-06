@@ -3,6 +3,7 @@ import { JSDOM } from 'jsdom';
 import fs from 'node:fs';
 import path from 'node:path';
 import { installAudioMock, stats, clock, resetStats } from './mock-audio.mjs';
+import { timeStretch, pitchShift } from '../js/engine.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -73,6 +74,27 @@ function check(name, fn) {
     results.push({ name, ok: false, err: err.message });
   }
 }
+function zeroCrossHz(buf, from = 0.25, to = 0.75) {
+  const x = buf.getChannelData(0);
+  const a = Math.floor(buf.length * from), z = Math.floor(buf.length * to);
+  let c = 0;
+  for (let i = a + 1; i < z; i++) if ((x[i - 1] < 0) !== (x[i] < 0)) c++;
+  return c / ((z - a) / buf.sampleRate) / 2;
+}
+function rmsOf(buf, from = 0.25, to = 0.75) {
+  const x = buf.getChannelData(0);
+  const a = Math.floor(buf.length * from), z = Math.floor(buf.length * to);
+  let s = 0; for (let i = a; i < z; i++) s += x[i] * x[i];
+  return Math.sqrt(s / Math.max(1, z - a));
+}
+function tone(engine, freq = 220, seconds = 1) {
+  const sr = 44100;
+  const b = engine.ctx.createBuffer(1, sr * seconds, sr);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.sin(2 * Math.PI * freq * i / sr) * 0.8;
+  return b;
+}
+
 const $ = (s) => window.document.querySelector(s);
 const $$ = (s) => [...window.document.querySelectorAll(s)];
 const click = (sel) => { const n = $(sel); if (!n) throw new Error('élément absent : ' + sel); n.dispatchEvent(new window.MouseEvent('click', { bubbles: true })); };
@@ -378,6 +400,55 @@ check('Presets de chaîne appliqués réellement à la piste', () => {
   $('#chainPreset').value = 'Batterie';
   click('#btnApplyPreset');
   if (t.compression < 0.5 || t.eqHigh !== 2) throw new Error('preset non appliqué');
+});
+
+// ============================================================ DSP : étirement
+check('WSOLA : étirement ×2 exact et hauteur inchangée (< 1 %)', () => {
+  const { engine } = NOVA;
+  engine.init();
+  const src = tone(engine, 220, 1);
+  const f0 = zeroCrossHz(src), r0 = rmsOf(src);
+  const out = timeStretch(engine.ctx, src, 2);
+  const errLen = Math.abs(out.length - src.length * 2) / (src.length * 2);
+  const errHz = Math.abs(zeroCrossHz(out) - f0) / f0;
+  const errRms = Math.abs(rmsOf(out) - r0) / r0;
+  if (errLen > 0.01) throw new Error('longueur ' + (errLen * 100).toFixed(2) + ' %');
+  if (errHz > 0.01) throw new Error('hauteur ' + (errHz * 100).toFixed(2) + ' % (' + zeroCrossHz(out).toFixed(1) + ' Hz)');
+  if (errRms > 0.25) throw new Error('amplitude ' + (errRms * 100).toFixed(1) + ' %');
+});
+
+check('WSOLA : compression ÷2 conservée en hauteur', () => {
+  const { engine } = NOVA;
+  const src = tone(engine, 330, 1);
+  const f0 = zeroCrossHz(src);
+  const out = timeStretch(engine.ctx, src, 0.5);
+  if (Math.abs(out.length - src.length / 2) > 0.01 * src.length) throw new Error('longueur ' + out.length);
+  if (Math.abs(zeroCrossHz(out) - f0) / f0 > 0.01) throw new Error('hauteur ' + zeroCrossHz(out).toFixed(1));
+});
+
+check('Transposition +12 à durée constante', () => {
+  const { engine } = NOVA;
+  const src = tone(engine, 220, 1);
+  const f0 = zeroCrossHz(src);
+  const out = pitchShift(engine.ctx, src, 12);
+  if (out.length !== src.length) throw new Error('durée modifiée : ' + out.length);
+  const ratio = zeroCrossHz(out) / f0;
+  if (Math.abs(ratio - 2) > 0.02) throw new Error('ratio ' + ratio.toFixed(3));
+});
+
+check('Étirement via l\'interface Sound Design', () => {
+  NOVA.actions.switchWs('sound');
+  const { engine } = NOVA;
+  const src = tone(engine, 220, 1);
+  NOVA.state.sample = { name: 'ton', buffer: src, sourceClipId: null, sourceTrackId: null };
+  $('#sndStretch').value = '150';
+  click('#btnSndStretch');
+  const out = NOVA.state.sample.buffer;
+  if (Math.abs(out.duration - 1.5) > 0.02) throw new Error('durée ' + out.duration.toFixed(3));
+  if (!/WSOLA/.test($('#sndInfo').textContent)) throw new Error('rapport absent');
+  $('#sndPitchKeep').value = '7';
+  click('#btnSndPitchKeep');
+  if (Math.abs(NOVA.state.sample.buffer.duration - out.duration) > 0.01) throw new Error('durée modifiée par la transposition');
 });
 
 // ============================================================ persistance

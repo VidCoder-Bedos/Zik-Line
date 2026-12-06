@@ -385,6 +385,127 @@ function buildMasterChain(ctx, dest) {
   };
 }
 
+
+// =====================================================================
+//  Traitement du signal hors temps réel (buffers audio)
+// =====================================================================
+
+/** Somme des canaux en mono (référence pour la corrélation). */
+function monoMix(buffer) {
+  const n = buffer.numberOfChannels;
+  if (n === 1) return buffer.getChannelData(0);
+  const a = buffer.getChannelData(0), b = buffer.getChannelData(1);
+  const out = new Float32Array(buffer.length);
+  for (let i = 0; i < out.length; i++) out[i] = (a[i] + b[i]) * 0.5;
+  return out;
+}
+
+/**
+ * WSOLA (Waveform Similarity Overlap-Add) : change la DURÉE sans changer la
+ * hauteur. `ratio` > 1 étire, < 1 compresse.
+ *
+ * Principe réel (pas une approximation) : on avance dans le signal source de
+ * Ha/ratio par trame, puis on cherche dans une fenêtre ±`search` l'offset qui
+ * maximise la corrélation avec le recouvrement déjà synthétisé. Les trames sont
+ * ensuite additionnées avec une fenêtre de Hann et normalisées (COLA).
+ */
+export function timeStretch(ctx, buffer, ratio, opts = {}) {
+  ratio = Math.max(0.25, Math.min(4, ratio));
+  if (Math.abs(ratio - 1) < 1e-3) return buffer;
+
+  const sr = buffer.sampleRate;
+  const frame = Math.max(256, opts.frame || 1024);
+  const Ha = Math.floor(frame / 2);            // pas de synthèse (50 % de recouvrement)
+  const Hs = Math.max(1, Ha / ratio);          // pas d'analyse
+  const overlap = frame - Ha;
+  const search = Math.max(0, opts.search ?? Math.floor(frame / 4));
+  const coarse = 2;                            // pas de recherche (coût)
+  const outLen = Math.max(1, Math.floor(buffer.length * ratio));
+  const channels = buffer.numberOfChannels;
+  const out = ctx.createBuffer(channels, outLen, sr);
+  const mono = monoMix(buffer);
+
+  const win = new Float32Array(frame);
+  for (let i = 0; i < frame; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (frame - 1));
+  const norm = new Float32Array(outLen + frame);
+
+  const maxStart = Math.max(0, buffer.length - frame);
+  let prevPos = 0;
+  let outFrame = 0;
+
+  for (let t = 0; t < outLen; t += Ha, outFrame++) {
+    const target = outFrame * Ha;
+    let ideal = Math.round(outFrame * Hs);
+    if (ideal > maxStart) ideal = maxStart;
+    let best = ideal;
+
+    if (outFrame > 0 && search > 0 && prevPos + Ha + overlap <= buffer.length) {
+      const lo = Math.max(0, ideal - search);
+      const hi = Math.min(maxStart, ideal + search);
+      let bestScore = -Infinity;
+      for (let lag = lo; lag <= hi; lag += coarse) {
+        let score = 0;
+        for (let i = 0; i < overlap; i += 2) {
+          score += mono[prevPos + Ha + i] * mono[lag + i];
+        }
+        if (score > bestScore) { bestScore = score; best = lag; }
+      }
+    }
+    best = Math.min(best, maxStart);
+    prevPos = best;
+
+    for (let c = 0; c < channels; c++) {
+      const src = buffer.getChannelData(c);
+      const dst = out.getChannelData(c);
+      for (let i = 0; i < frame; i++) {
+        const d = target + i;
+        if (d >= outLen) break;
+        dst[d] += src[best + i] * win[i];
+      }
+    }
+    for (let i = 0; i < frame; i++) {
+      const d = target + i;
+      if (d >= norm.length) break;
+      norm[d] += win[i];
+    }
+  }
+
+  // Normalisation du recouvrement (évite les ondulations d'amplitude)
+  for (let c = 0; c < channels; c++) {
+    const dst = out.getChannelData(c);
+    for (let i = 0; i < outLen; i++) {
+      const g = norm[i];
+      if (g > 0.05) dst[i] /= g;
+      else if (g > 1e-4) dst[i] /= 0.05; // fondu de bord
+    }
+  }
+  return out;
+}
+
+/**
+ * Transposition préservant la DURÉE : étirement WSOLA puis ré-échantillonnage
+ * (interpolation linéaire). +12 demi-tons = une octave plus haut, même longueur.
+ */
+export function pitchShift(ctx, buffer, semitones) {
+  if (!semitones) return buffer;
+  const factor = Math.pow(2, semitones / 12);
+  const stretched = timeStretch(ctx, buffer, factor);
+  const outLen = buffer.length;
+  const out = ctx.createBuffer(buffer.numberOfChannels, outLen, buffer.sampleRate);
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const src = stretched.getChannelData(c);
+    const dst = out.getChannelData(c);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i * factor;
+      const i0 = Math.floor(pos);
+      const frac = pos - i0;
+      const a = src[i0] || 0, b = src[i0 + 1] || 0;
+      dst[i] = a + (b - a) * frac;
+    }
+  }
+  return out;
+}
+
 const BEATS_PER_BAR = 4;
 
 export class AudioEngine {

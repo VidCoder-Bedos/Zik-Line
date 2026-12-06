@@ -228,6 +228,14 @@
       <button id="btnSndExport">⬇ Exporter l'échantillon</button>
       <input type="file" id="sampleInput" accept="audio/*" hidden>
     </div>
+    <div class="toolbar">
+      <span>Étirement temporel (hauteur préservée)</span>
+      <label class="field">Durée <input id="sndStretch" type="range" min="50" max="200" value="150"><output id="oStretch">×1.50</output></label>
+      <button id="btnSndStretch">Appliquer l'étirement</button>
+      <span class="hint">WSOLA · ±12 demi-tons</span>
+      <label class="field">Transposition <input id="sndPitchKeep" type="range" min="-12" max="12" value="0"><output id="oPitchKeep">0 dt</output></label>
+      <button id="btnSndPitchKeep">Transposer sans changer la durée</button>
+    </div>
     <canvas id="sampleWave" width="1100" height="240"></canvas>
     <div id="sndInfo" class="report"></div>
   </section>

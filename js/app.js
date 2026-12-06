@@ -1,6 +1,6 @@
 // NOVA STUDIO ULTIMATE — Application (UI + orchestration)
 // Moteur : js/engine.js · Modèle : js/project.js · IA : js/ai.js
-import { AudioEngine, DRUM_NOTES, DRUM_KIT } from './engine.js';
+import { AudioEngine, DRUM_NOTES, DRUM_KIT, timeStretch, pitchShift } from './engine.js';
 import {
   INSTRUMENTS, newProject, addTrack, addGroup, addClip, duplicateClip, removeClip, cloneProject,
   serialize, deserialize, hydrateAudio, exportMidi, importMidi, addMarker, setAutomationPoint,
@@ -1121,6 +1121,7 @@ function sampleOp(op) {
   snapshot();
   const src = state.sample.buffer;
   const g = parseFloat($('#sndGain').value) / 100;
+  let note = '';
   if (op === 'normalize') {
     let peak = 0;
     for (let c = 0; c < src.numberOfChannels; c++) { const d = src.getChannelData(c); for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i])); }
@@ -1172,13 +1173,27 @@ function sampleOp(op) {
       }
     }
     state.sample.buffer = out;
+  } else if (op === 'stretch') {
+    const ratio = parseFloat($('#sndStretch').value) / 100;
+    const t0 = performance.now();
+    state.sample.buffer = timeStretch(engine.ctx, src, ratio);
+    const ms = Math.round(performance.now() - t0);
+    note = `WSOLA ×${ratio.toFixed(2)} : ${src.duration.toFixed(2)} s → ${state.sample.buffer.duration.toFixed(2)} s, hauteur inchangée (calcul ${ms} ms).`;
+  } else if (op === 'pitchKeep') {
+    const st = parseFloat($('#sndPitchKeep').value);
+    if (!st) { setReport('#sndInfo', 'Choisissez un intervalle non nul.'); return; }
+    const t0 = performance.now();
+    state.sample.buffer = pitchShift(engine.ctx, src, st);
+    const ms = Math.round(performance.now() - t0);
+    note = `Transposition ${st > 0 ? '+' : ''}${st} demi-tons à durée constante (${src.duration.toFixed(2)} s), WSOLA + ré-échantillonnage (calcul ${ms} ms).`;
   } else if (op === 'gain') {
     state.sample.buffer = copyBuffer(src, (out, inp) => {
       for (let c = 0; c < inp.numberOfChannels; c++) { const s = inp.getChannelData(c), d = out.getChannelData(c); for (let i = 0; i < s.length; i++) d[i] = s[i] * g; }
     });
   }
   renderSample();
-  if (op === 'pitch') setReport('#sndInfo', (($('#sndInfo').textContent) + ' — transposition par ré-échantillonnage : la durée est modifiée (time-stretch préservant la durée : en développement).'));
+  if (note) setReport('#sndInfo', $('#sndInfo').textContent + ' — ' + note);
+  if (op === 'pitch') setReport('#sndInfo', (($('#sndInfo').textContent) + ' — ré-échantillonnage brut : la durée change. Pour conserver la durée, utilisez « Transposer sans changer la durée » (WSOLA).'));
 }
 function detectTransients() {
   if (!state.sample) return;
@@ -1295,11 +1310,13 @@ const FEATURES = [
   ['VST3 / CLAP / AU (plugins natifs)', 'dev', 'Nécessite la version native JUCE/C++ (Phase 10)'],
   ['Séparation de sources (stems IA)', 'dev', 'Modèle de séparation à intégrer'],
   ['Collaboration cloud temps réel', 'dev', 'Backend et permissions à déployer'],
-  ['Time-stretch préservant la hauteur', 'dev', 'Ré-échantillonnage disponible ; WSOLA/phase vocoder à venir'],
+  ['Time-stretch WSOLA (hauteur préservée, 0,25×–4×)', 'ok', 'Traitement réel du buffer, mesuré par tests'],
+  ['Transposition à durée constante (±12 demi-tons)', 'ok', 'WSOLA + ré-échantillonnage interpolé'],
   ['True Peak (sur-échantillonnage)', 'partiel', 'Crête échantillon mesurée ; ITU-R BS.1770-4 TP à venir'],
   ['Correction vocale (pitch/timing)', 'dev', 'Éditeur de prises disponible'],
   ['Export MP3 / FLAC / OGG', 'dev', 'Encodeurs à intégrer (WAV opérationnel)'],
   ['Synthèse granulaire / matrice de modulation', 'dev', 'Moteur de synthèse actuel : soustractif/additif'],
+  ['Phase vocoder (qualité studio sur grandes étirements)', 'dev', 'WSOLA opérationnel jusqu\'à ±4×'],
   ['Bus imbriqués, sidechain et routage libre', 'dev', 'Bus de groupes simples opérationnels'],
   ['Automation par effet et contrôleurs MIDI (CC)', 'dev', 'Volume et pan sont automatisables'],
   ['Éditeur de partitions et reconnaissance d\'accords', 'dev', 'Détection de tonalité opérationnelle'],
@@ -1357,7 +1374,7 @@ function init() {
   refreshAll();
   renderTakes();
   updateHistoryUI();
-  $('#verLabel').textContent = 'v1.0';
+  $('#verLabel').textContent = 'v1.1';
   $('#engineInfo').textContent = (window.AudioContext || window.webkitAudioContext) ? 'Web Audio · OfflineAudioContext' : 'Web Audio non supporté';
   $('#aboutText').textContent = 'NOVA STUDIO ULTIMATE — Create Without Limits. Station de production musicale modulaire : moteur audio Web (temps réel + rendu hors-ligne), composition assistée, mixage, mastering non destructif, laboratoire sonore et collaboration locale. Aucune fonction affichée comme opérationnelle n\'est simulée.';
 
@@ -1691,6 +1708,10 @@ function init() {
     loadSampleFromClip(c);
   };
   $('#sndGain').oninput = () => { if (state.sample) sampleOp('gain'); };
+  $('#sndStretch').oninput = (e) => { $('#oStretch').textContent = '×' + (e.target.value / 100).toFixed(2); };
+  $('#sndPitchKeep').oninput = (e) => { $('#oPitchKeep').textContent = (e.target.value > 0 ? '+' : '') + e.target.value + ' dt'; };
+  $('#btnSndStretch').onclick = () => sampleOp('stretch');
+  $('#btnSndPitchKeep').onclick = () => sampleOp('pitchKeep');
   $('#btnSndNormalize').onclick = () => sampleOp('normalize');
   $('#btnSndReverse').onclick = () => sampleOp('reverse');
   $('#btnSndTrim').onclick = () => sampleOp('trim');

@@ -44,8 +44,8 @@ strict de `AudioContext`/`OfflineAudioContext` qui **rejette les valeurs NaN et
 les rampes exponentielles vers 0**, exactement comme un navigateur :
 
 ```
-38/38 tests réussis
-Audio : 598 oscillateurs, 363 sources, 961 départs, 1112 arrêts, 369 buffers
+42/42 tests réussis
+Audio : 590 oscillateurs, 353 sources, 953 départs, 1096 arrêts, 380 buffers
 ```
 
 Elle vérifie notamment : la batterie produit réellement des sources de bruit,
@@ -67,11 +67,11 @@ l'audio enregistré survit à la sauvegarde, et l'historique annule/rétablit.
 | **Mastering** | Analyse spectrale, LUFS-M (pondération K réelle), crête, saturation tanh, largeur mid/side, limiteur, A/B bypass — **toujours non destructif** |
 | **Export** | WAV 16/24/32 bits à 44,1–96 kHz (rendu hors-ligne **identique** au monitoring), stems par piste, MIDI type 1, import MIDI |
 | **NOVA AI** | 100 % local : progressions (14 genres), mélodies, basses, rythmes, arpèges, harmonisation, arrangement, paroles par gabarits, analyse de mixage, suggestion de mastering. Toujours prévisualisable / acceptable / annulable |
-| **Sound Design** | Éditeur d'échantillon : normalisation, inversion, rognage de silence, fondus, gain, transposition par ré-échantillonnage, détection de transitoires, export |
+| **Sound Design** | Éditeur d'échantillon : normalisation, inversion, rognage de silence, fondus, gain, détection de transitoires, export · **étirement WSOLA (0,25×–4×) à hauteur constante** et **transposition ±12 demi-tons à durée constante** |
 | **Projet** | Sauvegarde `.nova.json` **avec les prises audio embarquées**, autosave toutes les 15 s, récupération de session, versions locales, commentaires horodatés |
 
 Tout ce qui n'est pas encore au niveau (plugins natifs, séparation de sources,
-cloud, time-stretch préservant la durée, MP3/FLAC/OGG, correction vocale…) est
+cloud, phase vocoder, MP3/FLAC/OGG, correction vocale…) est
 listé **explicitement** dans l'onglet **Aide / État** avec la mention
 « en développement ». Aucune fonction affichée n'est un bouton décoratif.
 

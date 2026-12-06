@@ -76,6 +76,26 @@ enveloppes ADSR programmées sur les `AudioParam`.
 Les rampes exponentielles ne visent jamais 0 exactement (valeur plancher
 `0.0001`) : c'est une contrainte réelle de l'API, vérifiée par les tests.
 
+## 4 bis. Traitement hors temps réel — WSOLA
+
+`timeStretch(ctx, buffer, ratio)` implémente un **WSOLA** (Waveform Similarity
+Overlap-Add) réel, pas une approximation :
+
+1. trames de 1024 échantillons, pas de synthèse `Ha = 512` (50 % de recouvrement),
+   pas d'analyse `Hs = Ha / ratio` ;
+2. pour chaque trame, recherche dans une fenêtre `±256` de l'offset qui maximise
+   la corrélation avec le recouvrement déjà synthétisé (continuité de phase) ;
+3. addition avec une fenêtre de Hann puis **normalisation du recouvrement**
+   (COLA) pour éviter les ondulations d'amplitude ;
+4. `pitchShift(ctx, buffer, demi-tons)` = étirement de `2^(n/12)` puis
+   ré-échantillonnage interpolé → **hauteur modifiée, durée identique**.
+
+Mesures des tests (sinusoïde 220 Hz, 1 s) : longueurs exactes (±0 %),
+hauteur conservée à 0,4 %, octave +12 exacte, RMS constant, ~70 ms de calcul
+pour 4 s d'audio (≈ 17× le temps réel). Limite assumée : au-delà de ±4× ou sur
+des transitoires très denses, un phase vocoder serait supérieur (listé « en
+développement »).
+
 ## 5. Mesures
 
 - **Niveau par piste** : `AnalyserNode` dédié après le pan.

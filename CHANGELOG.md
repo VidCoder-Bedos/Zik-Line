@@ -1,5 +1,23 @@
 # Journal des modifications
 
+## v1.1.0 — étirement temporel WSOLA et transposition à durée constante
+
+### Ajouté
+- `timeStretch()` : WSOLA réel (recherche de similarité de forme d'onde,
+  fenêtre de Hann, normalisation COLA), ratio 0,25× à 4× sans changer la hauteur.
+- `pitchShift()` : transposition ±12 demi-tons **à durée constante**
+  (étirement + ré-échantillonnage interpolé).
+- Interface Sound Design : réglages « Étirement » et « Transposition » avec
+  rapport de calcul, application au clip et export.
+- 4 nouveaux tests de DSP : longueur, hauteur (ZCR), amplitude, durée.
+
+### Mesures
+Sinusoïde 220 Hz : ×2 → 88 200 échantillons exactement, 220,0 Hz conservés ;
++12 demi-tons → 440,0 Hz, longueur identique ; ~70 ms de calcul pour 4 s d'audio.
+
+### Documentation
+ARCHITECTURE (algorithme détaillé), ROADMAP (Phase 8), README, guide utilisateur.
+
 ## v1.0.0 — moteur audio vérifié, bus de groupes, audio persistant
 
 ### Corrigé

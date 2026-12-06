@@ -65,11 +65,13 @@ Légende : ✅ opérationnel et testé · ◐ partiel · ⏳ en développement
 - [ ] Séparation de sources, transcription audio→MIDI, correction vocale ⏳
 - [ ] Assistant conversationnel multi-tours connecté à l'historique ⏳
 
-## Phase 8 — Sound Design et sampling ◐
+## Phase 8 — Sound Design et sampling ✅ (partiel)
 - [x] Éditeur d'échantillon : normalisation, inversion, rognage, fondus, gain
 - [x] Transposition par ré-échantillonnage, détection de transitoires
 - [x] Application au clip, export WAV 24 bits
-- [ ] Time-stretch préservant la hauteur (WSOLA/phase vocoder) ⏳
+- [x] **Time-stretch WSOLA** (0,25×–4×) à hauteur constante — vérifié par tests
+- [x] **Transposition ±12 demi-tons à durée constante** — vérifié par tests
+- [ ] Phase vocoder (qualité studio sur grands étirements) ⏳
 - [ ] Synthèse granulaire, découpage automatique par transitoires, banques ⏳
 
 ## Phase 9 — Cloud et collaboration ◐

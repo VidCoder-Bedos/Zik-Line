@@ -53,7 +53,9 @@ et crête. Les envois alimentent des bus d'effets partagés.
 Chargez un échantillon ou sélectionnez un clip audio puis `Depuis le clip audio
 sélectionné`. Les traitements agissent sur le buffer : normaliser, inverser,
 rogner le silence, fondu, gain, transposer (+12 par ré-échantillonnage : la
-durée change, c'est indiqué), détecter les transitoires. `Appliquer au clip`
+durée change, c'est indiqué), détecter les transitoires. Deux traitements de haute qualité sont disponibles : **étirement
+WSOLA** (0,25× à 4×, la hauteur ne bouge pas) et **transposition de −12 à +12
+demi-tons à durée constante**. `Appliquer au clip`
 remplace la région (Ctrl+Z pour revenir). `Exporter l'échantillon` produit un WAV.
 
 ## NOVA AI
