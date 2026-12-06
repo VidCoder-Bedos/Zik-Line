@@ -1,0 +1,8 @@
+build/
+*.wav
+*.o
+*.a
+*.so
+.DS_Store
+.vs/
+out/
