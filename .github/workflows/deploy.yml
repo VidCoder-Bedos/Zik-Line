@@ -1,0 +1,94 @@
+name: Déploiement NOVA STUDIO ULTIMATE
+
+# Déploiement continu : chaque push reconstruit et publie le site public.
+# Prérequis (une seule fois) : Settings → Pages → Source = « GitHub Actions ».
+on:
+  push:
+    branches:
+      - main
+      - 'arena/**'
+  workflow_dispatch:
+  # Filet de sécurité : si Pages est activé plus tard, le site se publie seul.
+  schedule:
+    - cron: '*/15 * * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  # ------------------------------------------------------------------ 1. état
+  preflight:
+    name: Vérifier la disponibilité de GitHub Pages
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - id: pages
+        uses: actions/github-script@v7
+        with:
+          script: |
+            try {
+              const { data } = await github.rest.repos.getPages({
+                owner: context.repo.owner, repo: context.repo.repo,
+              });
+              core.setOutput('enabled', 'true');
+              core.info(`GitHub Pages actif : ${data.html_url} (source : ${data.build_type})`);
+            } catch (e) {
+              core.setOutput('enabled', 'false');
+              core.warning("GitHub Pages n'est pas encore activé pour ce dépôt.");
+              await core.summary
+                .addHeading('Déploiement en attente : GitHub Pages non activé', 2)
+                .addRaw(
+                  'Le site est prêt et validé (voir ci-dessous), mais la publication demande ' +
+                  'une autorisation que seul le propriétaire du dépôt peut donner.\n\n' +
+                  '**Une seule action, une fois :** *Settings → Pages → Build and deployment → ' +
+                  'Source = GitHub Actions*, puis relancer ce workflow (ou pousser un commit).\n\n' +
+                  `L'URL du site sera alors : https://${context.repo.owner.toLowerCase()}.github.io/${context.repo.repo}/\n`
+                )
+                .write();
+            }
+
+  # ------------------------------------------------------- 2. artefact statique
+  build:
+    name: Construire et valider l'artefact
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assembler et valider l'artefact
+        run: |
+          set -euo pipefail
+          node scripts/build-site.mjs
+          test -f _site/index.html
+          for f in css/style.css js/app.js js/engine.js js/project.js js/ai.js; do
+            test -s "_site/$f" || { echo "Fichier manquant : $f"; exit 1; }
+          done
+          node --check _site/js/app.js
+          node --check _site/js/engine.js
+          node --check _site/js/project.js
+          node --check _site/js/ai.js
+          echo "Artefact valide : $(du -sh _site | cut -f1)"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  # ------------------------------------------------------------- 3. publication
+  deploy:
+    name: Publier sur GitHub Pages
+    needs: [preflight, build]
+    # Publie dès que GitHub Pages est activé par le propriétaire du dépôt.
+    if: needs.preflight.outputs.enabled == 'true' && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

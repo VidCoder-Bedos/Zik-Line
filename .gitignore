@@ -1,0 +1,11 @@
+node_modules/
+npm-debug.log*
+.DS_Store
+*.nova.json
+*.wav
+*.mid
+.arena/
+.cache/
+coverage/
+_site/
+deploy/
