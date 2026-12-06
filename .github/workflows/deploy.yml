@@ -54,7 +54,6 @@ jobs:
   # ------------------------------------------------------- 2. artefact statique
   build:
     name: Construire et valider l'artefact
-    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -84,6 +83,9 @@ jobs:
 
       - uses: actions/configure-pages@v5
         continue-on-error: true
+        with:
+          # Crée le site Pages au premier déploiement si nécessaire
+          enablement: true
 
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -93,7 +95,9 @@ jobs:
   deploy:
     name: Publier sur GitHub Pages
     needs: [preflight, build]
-    if: needs.preflight.outputs.enabled == 'true'
+    # On tente la publication même si le pré-contrôle (lecture seule) échoue :
+    # c'est le déploiement lui-même qui fait foi.
+    if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
