@@ -57,7 +57,21 @@ Résultat : `https://<projet>.vercel.app/` sert directement l'application.
 Netlify : `netlify.toml` fait la même chose (publish `public`, build `npm run build`).
 GitHub Pages : publier le dossier `public/` (artifact de la CI `nova-web`).
 
-## 5c. Vercel — dépannage
+## 5c. Réglages exacts dans l'assistant Vercel
+
+| Champ de l'assistant | Valeur à choisir |
+|---|---|
+| **Framework Preset** | **Other** (surtout pas Vite / Next.js : NOVA n'utilise aucun bundler) |
+| **Root Directory** | vide (racine du dépôt) |
+| **Build Command** | `node scripts/build-web.mjs` — déjà lu depuis `vercel.json` |
+| **Output Directory** | `public` — déjà lu depuis `vercel.json` |
+| **Install Command** | vide — aucune dépendance (déjà neutralisé dans `vercel.json`) |
+| **Environment Variables** | aucune |
+
+`vercel.json` contient `"framework": null`, donc Vercel n'applique aucun preset et
+n'essaie pas d'injecter un build Vite/Next. Si l'assistant propose un preset, choisir **Other**.
+
+## 5d. Vercel — dépannage
 
 | Symptôme | Cause | Correctif |
 |---|---|---|

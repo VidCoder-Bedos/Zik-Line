@@ -56,5 +56,14 @@ for (const f of ['index.html', 'css/style.css', 'js/vendor/lame.min.js']) {
 }
 ok('fichiers critiques présents');
 
+// Le build Vercel doit produire index.html à la racine de public/
+const cfg = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
+if (cfg.outputDirectory !== 'public') fail('vercel.json : outputDirectory doit être "public"');
+else ok('vercel.json : output public/');
+if (cfg.buildCommand !== 'node scripts/build-web.mjs') fail('vercel.json : buildCommand inattendu');
+else ok('vercel.json : buildCommand correct');
+if (cfg.framework !== null) fail('vercel.json : framework doit être null (sinon Vercel applique un preset)');
+else ok('vercel.json : framework null (aucun preset)');
+
 if (errors) { console.error(`\n${errors} problème(s)`); process.exit(1); }
 console.log('\nSITE WEB VALIDE');
