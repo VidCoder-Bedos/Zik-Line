@@ -1,6 +1,7 @@
 # DEVELOPMENT ROADMAP
 - [x] Phase 0: audit, architecture, deps, docs.
 - [x] Phase 1 (foundations): CMake+C++20 core, engine, DSP, synth, WAV, project, tests (29 passing).
+- [x] Phase 2 (core): MIDI files, automation, mixer/mixdown, recorder, audio editor, presets (44 tests).
 - [ ] Phase 1b: JUCE + WASAPI/ASIO device (needs license + Windows validation), GUI shell.
 - [ ] Phase 2: timeline UI, recording, MIDI file I/O, export multipiste.
 - [ ] Phase 3: piano roll UI, automation, more instruments/presets.
