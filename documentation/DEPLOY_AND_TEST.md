@@ -36,6 +36,14 @@ Check: https://github.com/VidCoder-Bedos/Zik-Line/actions
 - Real audio drivers WASAPI/ASIO (no JUCE backend)
 - VST3/CLAP hosting, ML models, cloud licensing
 
+## 5b. Web demo (instant, no install)
+`web/` is a static build of the browser version of NOVA (HTML + ES modules, no backend).
+- Locally: `python3 -m http.server 8000 --directory web` → http://localhost:8000
+- GitHub Pages: enable *Settings → Pages → Source = GitHub Actions*; the included
+  `.github/workflows/pages.yml` then publishes `web/` on every push.
+- Any static host works (Netlify Drop, Vercel, Cloudflare Pages): just upload `web/`.
+Audio in the browser uses Web Audio (needs a click to start, per browser policy).
+
 ## 6. To move to a GUI app
 Requires: JUCE license (AGPL or commercial), Windows machine for WASAPI/ASIO validation,
 ~Phase 1b work described in documentation/DEVELOPMENT_ROADMAP.md.
