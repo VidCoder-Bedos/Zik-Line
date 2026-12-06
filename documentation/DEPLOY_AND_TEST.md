@@ -41,7 +41,11 @@ Check: https://github.com/VidCoder-Bedos/Zik-Line/actions
 - Locally: `python3 -m http.server 8000 --directory web` → http://localhost:8000
 - GitHub Pages: enable *Settings → Pages → Source = GitHub Actions*; the included
   `.github/workflows/pages.yml` then publishes `web/` on every push.
-- Any static host works (Netlify Drop, Vercel, Cloudflare Pages): just upload `web/`.
+- Any static host works: Netlify/Vercel can be connected directly to this repo —
+  `netlify.toml` and `vercel.json` already set `publish/output = web`, so there is
+  no build step and no configuration to do.
+- GitHub Pages needs a one-time click by the repo owner: *Settings → Pages →
+  Source = GitHub Actions* (API tokens cannot enable it: HTTP 403 verified).
 Audio in the browser uses Web Audio (needs a click to start, per browser policy).
 
 ## 6. To move to a GUI app

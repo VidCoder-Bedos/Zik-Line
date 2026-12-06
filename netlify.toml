@@ -1,0 +1,10 @@
+# Déploiement du site web NOVA (démo navigateur). Aucun build nécessaire.
+[build]
+  publish = "web"
+  command = "echo 'static site: web/'"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
